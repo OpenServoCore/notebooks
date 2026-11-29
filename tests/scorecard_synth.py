@@ -147,22 +147,27 @@ def wide_result(path, codes, root=None):
 # state as a servo places them, at this fake's own places
 LUT_FIELDS = {"pos_lut_page": (0xdc, 1, "rw", "uint"), "pos_lut_points": (0xde, 64, "rw", "bytes"),
           "pos_lut_state": (0x11e, 1, "ro", "uint")}
+# the profiles, whose address ends the saved run, at this fake's own place
+PROFILE_FIELDS = {"profile_words": (0xb8, 8, "rw", "bytes")}
 
 
 class Servo:
-    """The constant state a fake servo answers `osc-bus` with: a few CONFIG
-    and CALIB fields where its descriptor places them, a byte no field
-    names among them, the first fields of CONTROL after them, the
-    position table behind its window and the status report. The places
-    are not a real servo's, CONTROL starting at 0xc0, so a span read off
-    this servo comes from its descriptor alone."""
+    """The constant state a fake servo answers `osc-bus` with: the model
+    number in the identity block, the bus id and a few CONFIG and CALIB
+    fields where its descriptor places them, a byte no field names among
+    them, the profiles behind them, the first fields of CONTROL after
+    them, the position table behind its window and the status report.
+    The places are not a real servo's, the saved run 0x10 up to the
+    profiles at 0xb8 and CONTROL from 0xc0, so a span read off this
+    servo comes from its descriptor alone."""
 
     # name: (addr, width, access, kind), in table order
-    FIELDS = {"model_number": (0x00, 2, "ro", "uint"), "p_kp_q88": (0x40, 2, "rw", "uint"),
+    FIELDS = {"model_number": (0x00, 2, "ro", "uint"), "id": (0x10, 1, "rw", "uint"),
+              "p_kp_q88": (0x40, 2, "rw", "uint"),
               "pos_deadband_counts": (0x42, 2, "rw", "uint"), "drive_polarity": (0x4b, 1, "rw", "bool"),
               "r_q12": (0x80, 2, "rw", "uint"), widecodes.FIELD: (0x91, 16, "rw", "bytes"),
-              "torque_enable": (0xc0, 1, "rw", "bool"), **LUT_FIELDS}
-    STORED = {"model_number": 257, "p_kp_q88": 40212, "pos_deadband_counts": 4, "drive_polarity": 1,
+              **PROFILE_FIELDS, "torque_enable": (0xc0, 1, "rw", "bool"), **LUT_FIELDS}
+    STORED = {"model_number": 257, "id": 1, "p_kp_q88": 40212, "pos_deadband_counts": 4, "drive_polarity": 1,
               "r_q12": 17100, widecodes.FIELD: bytes([0, 0, 0, 88] + [0] * 12)}
     UNNAMED = 0x7f
 
@@ -260,7 +265,7 @@ class Bench(Servo):
               widecodes.FIELD: (0x91, 16, "rw", "bytes"),
               "tick_hz": (0xa2, 2, "ro", "uint"), "raw_min": (0xa4, 2, "rw", "uint"),
               "raw_max": (0xa6, 2, "rw", "uint"),
-              "torque_enable": (0xc0, 1, "rw", "bool"), **LUT_FIELDS}
+              **PROFILE_FIELDS, "torque_enable": (0xc0, 1, "rw", "bool"), **LUT_FIELDS}
     STORED = {**Servo.STORED, "id": 1, "pos_min_soft_counts": 314, "pos_max_soft_counts": 3560,
               "current_limit_counts": 554, "stall_response": 0, "stall_omega_max_cps": 500, "recip_ke_q610": 11817,
               "tick_hz": 20000, "raw_min": 82, "raw_max": 3792}

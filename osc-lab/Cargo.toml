@@ -13,12 +13,12 @@ license     = "MIT OR Apache-2.0"
 [dependencies]
 anyhow         = "1"
 clap           = { version = "4", features = ["derive"] }
-control-table  = { git = "https://github.com/OpenServoCore/open-servo-core", rev = "51002b37b6492e0244a890fc11d4794c57f37c52" }
+control-table  = { git = "https://github.com/OpenServoCore/open-servo-core", rev = "0b1cccf96faa455b3405cc3785aac2737fd50049" }
 ctrlc          = "3"
-osc-client     = { git = "https://github.com/OpenServoCore/open-servo-core", rev = "51002b37b6492e0244a890fc11d4794c57f37c52" }
-osc-protocol   = { git = "https://github.com/OpenServoCore/open-servo-core", rev = "51002b37b6492e0244a890fc11d4794c57f37c52" }
-osc-servo-core = { git = "https://github.com/OpenServoCore/open-servo-core", rev = "51002b37b6492e0244a890fc11d4794c57f37c52" }
+osc-client     = { git = "https://github.com/OpenServoCore/open-servo-core", rev = "0b1cccf96faa455b3405cc3785aac2737fd50049" }
+osc-protocol   = { git = "https://github.com/OpenServoCore/open-servo-core", rev = "0b1cccf96faa455b3405cc3785aac2737fd50049" }
+osc-servo-core = { git = "https://github.com/OpenServoCore/open-servo-core", rev = "0b1cccf96faa455b3405cc3785aac2737fd50049" }
 serde_json     = "1"
 
 [dev-dependencies]
-osc-client = { git = "https://github.com/OpenServoCore/open-servo-core", rev = "51002b37b6492e0244a890fc11d4794c57f37c52", features = ["fake-adapter"] }
+osc-client = { git = "https://github.com/OpenServoCore/open-servo-core", rev = "0b1cccf96faa455b3405cc3785aac2737fd50049", features = ["fake-adapter"] }

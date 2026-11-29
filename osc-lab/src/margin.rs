@@ -52,22 +52,26 @@ pub(crate) const HEAD_S: f64 = 0.2;
 /// allowance on the far side of every burst.
 const REACT_S: f64 = 0.02;
 
-/// The margin row (protocol sec 5.6): `theta_hat_q16` and `omega_hat_cps`,
-/// then `omega_ref_cps`.
+/// The margin row (protocol sec 5.6): `theta_hat_q16` and `omega_hat_q16`,
+/// then `bench_omega_ref_q16`.
 pub(crate) const ROW: Chunks = Chunks::two(
-    span(telemetry::THETA_HAT_Q16, telemetry::OMEGA_HAT_CPS),
-    span(telemetry::OMEGA_REF_CPS, telemetry::OMEGA_REF_CPS),
+    span(telemetry::THETA_HAT_Q16, telemetry::OMEGA_HAT_Q16),
+    span(
+        telemetry::BENCH_OMEGA_REF_Q16,
+        telemetry::BENCH_OMEGA_REF_Q16,
+    ),
 );
 
 /// The source check's row: `omega_hat_src` with the byte beside it, and
 /// the observer's position and speed. A chunk starts on an even address.
 pub(crate) const SOURCE_ROW: Chunks = Chunks::two(
     Chunk::new(telemetry::OMEGA_HAT_SRC.addr & !1, 2),
-    span(telemetry::THETA_HAT_Q16, telemetry::OMEGA_HAT_CPS),
+    span(telemetry::THETA_HAT_Q16, telemetry::OMEGA_HAT_Q16),
 );
 
-/// burst-K.csv's columns, `oscnb.margin.COLUMNS`.
-pub(crate) const COLUMNS: &str = "tick,theta_hat_q16,omega_hat_cps,omega_ref_cps";
+/// burst-K.csv's columns, `oscnb.margin.COLUMNS` under the table's names,
+/// which the reader takes as the earlier ones (`oscnb.osc.EARLIER`).
+pub(crate) const COLUMNS: &str = "tick,theta_hat_q16,omega_hat_q16,bench_omega_ref_q16";
 
 /// `osc-lab margin` args. `--baud`/`--id` come from the top-level globals.
 #[derive(clap::Args, Debug)]
@@ -442,7 +446,8 @@ pub(crate) fn plan(ask: &Ask, b: &Bounds) -> Result<Plan, String> {
         for &n in band_n {
             if n == 0 || n > INJECT_HALF_PERIODS_MAX {
                 return Err(format!(
-                    "N={n}: the servo reads inject_half_periods from 1 to {INJECT_HALF_PERIODS_MAX}"
+                    "N={n}: the servo reads bench_inject_half_periods from 1 to \
+                     {INJECT_HALF_PERIODS_MAX}"
                 ));
             }
             let slope = slope_q88(n, ask.slope_cps, ask.peak_cps);
@@ -607,8 +612,8 @@ pub(crate) fn write_rows(w: &mut impl Write, b: &Burst) -> Result<()> {
             "{},{},{},{}",
             (stamp0 + f.tick) & 0xFFFF,
             v(f.theta_hat_q16),
-            v(f.omega_hat_cps),
-            v(f.omega_ref_cps)
+            v(f.omega_hat_q16),
+            v(f.bench_omega_ref_q16)
         )?;
     }
     Ok(())
@@ -643,7 +648,7 @@ fn per_period(frames: &[TelFrame], head: u32) -> impl Iterator<Item = &TelFrame>
 pub(crate) fn stimulus_steps(frames: &[TelFrame], slope_q88: u16, head: u32) -> (u32, u32) {
     let step = (slope_q88 as i64) << 8;
     let rows: Vec<(u64, i64)> = per_period(frames, head)
-        .filter_map(|f| Some((f.tick, f.omega_ref_cps? as i64)))
+        .filter_map(|f| Some((f.tick, f.bench_omega_ref_q16? as i64)))
         .collect();
     let (mut pairs, mut at) = (0, 0);
     for w in rows.windows(2) {
@@ -778,10 +783,11 @@ pub(crate) fn prepare<S: Servo>(s: &mut S, a: &Args) -> Result<(Cfg, Sweep)> {
             .iter()
             .any(|f| f.addr == r.addr && f.width == r.width as u16)
     };
-    if !cfg.inject || !listed(telemetry::OMEGA_REF_CPS) {
+    if !cfg.inject || !listed(telemetry::BENCH_OMEGA_REF_Q16) {
         return refuse(
-            "the servo does not list the margin stimulus (inject_accel_q88, inject_half_periods, \
-             omega_ref_cps; protocol sec 5.6): its firmware predates it",
+            "the servo does not list the margin stimulus (bench_inject_accel_q88, \
+             bench_inject_half_periods, bench_omega_ref_q16; protocol sec 5.6): its firmware \
+             predates it",
         );
     }
     let cap = s.burst_cap()?;
@@ -814,8 +820,8 @@ fn zero_and_read<S: Servo>(s: &mut S, cfg: &Cfg, sw: &mut Swept) -> Result<()> {
     let c = s.client();
     let back = (|| -> Result<[u16; 2]> {
         Ok([
-            read_u16(c, id, control::INJECT_ACCEL_Q88)?,
-            read_u16(c, id, control::INJECT_HALF_PERIODS)?,
+            read_u16(c, id, control::BENCH_INJECT_ACCEL_Q88)?,
+            read_u16(c, id, control::BENCH_INJECT_HALF_PERIODS)?,
         ])
     })();
     match back {
@@ -824,7 +830,8 @@ fn zero_and_read<S: Servo>(s: &mut S, cfg: &Cfg, sw: &mut Swept) -> Result<()> {
             if v != [0, 0] {
                 eprintln!(
                     "warning: id {}: the stimulus fields read {} and {} after the run, not 0: \
-                     zero inject_accel_q88 and inject_half_periods before the next capture",
+                     zero bench_inject_accel_q88 and bench_inject_half_periods before the next \
+                     capture",
                     id.as_byte(),
                     v[0],
                     v[1]
@@ -1148,7 +1155,8 @@ pub(crate) fn capture<S: Servo>(s: &mut S, a: &Args, out: &Path) -> Result<()> {
     polls?;
     if let Some(v) = sw.inject_after {
         println!(
-            "stimulus fields after the run: inject_accel_q88 {}, inject_half_periods {}",
+            "stimulus fields after the run: bench_inject_accel_q88 {}, \
+             bench_inject_half_periods {}",
             v[0], v[1]
         );
     }
@@ -1496,7 +1504,7 @@ mod tests {
             sent[hold..hold + 3],
             [
                 Sent::Hold(control::GOAL_VELOCITY.addr),
-                Sent::Hold(control::CHUNK0_ADDR.addr),
+                Sent::Hold(control::TEL_CHUNK0_ADDR.addr),
                 Sent::Commit
             ]
         );
@@ -1512,7 +1520,7 @@ mod tests {
             if k == 1 {
                 c.pipe_mut().sim_mut().servo_table_mut(0, |t| {
                     t.telemetry.common.fault_flags = 1 << 2;
-                    t.telemetry.mode.fault_code = 3;
+                    t.telemetry.state.fault_code = 3;
                 });
             }
         }));
@@ -1575,7 +1583,7 @@ mod tests {
             if k == 0 {
                 c.pipe_mut().sim_mut().servo_table_mut(0, |t| {
                     t.telemetry.common.fault_flags = BIT_POSITION_ERROR;
-                    t.telemetry.mode.fault_code = fault::POSITION_ERROR;
+                    t.telemetry.state.fault_code = fault::POSITION_ERROR;
                 });
             }
         }));
@@ -1698,7 +1706,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&out);
         let mut r = rig(true);
         r.c.pipe_mut().sim_mut().servo_table_mut(0, |t| {
-            t.telemetry.mode.omega_hat_src = 1;
+            t.telemetry.estimates.omega_hat_src = 1;
         });
         let argv = [
             "--speed-n",
@@ -1746,7 +1754,7 @@ mod tests {
             meta["inject_after"],
             serde_json::json!({ "inject_accel_q88": 0, "inject_half_periods": 0 })
         );
-        assert_eq!(meta["row"], serde_json::json!([[0x258, 8], [0x3d4, 4]]));
+        assert_eq!(meta["row"], serde_json::json!([[0x034, 8], [0x094, 4]]));
         assert_eq!(meta["plan"]["steps"].as_array().unwrap().len(), 3);
         assert_eq!(meta["limits"]["guard"], serde_json::json!([432, 3626]));
         for k in [
@@ -1785,7 +1793,7 @@ mod tests {
             (0..4000)
                 .map(|t| TelFrame {
                     tick: t,
-                    omega_ref_cps: Some(f(t / DECIM)),
+                    bench_omega_ref_q16: Some(f(t / DECIM)),
                     ..TelFrame::default()
                 })
                 .collect()
@@ -1906,7 +1914,7 @@ mod tests {
                 if k == at {
                     c.pipe_mut().sim_mut().servo_table_mut(0, |t| {
                         t.telemetry.common.fault_flags = 1 << 2;
-                        t.telemetry.mode.fault_code = 3;
+                        t.telemetry.state.fault_code = 3;
                     });
                 }
             }));
@@ -1963,7 +1971,7 @@ mod tests {
     #[test]
     fn the_extra_range_rides_each_bursts_polls() {
         let plain = captured(None, None);
-        let with = captured(Some("0x236:2"), None);
+        let with = captured(Some("0x5e:2"), None);
         plain.r.unwrap();
         with.r.unwrap();
         assert!(!plain.files.contains_key("polls.csv"));
@@ -2000,12 +2008,12 @@ mod tests {
         let meta: serde_json::Value = serde_json::from_str(&with.files["meta.json"]).unwrap();
         assert_eq!(
             meta["poll_extra"],
-            serde_json::json!({ "addr": 0x236, "len": 2 })
+            serde_json::json!({ "addr": 0x05e, "len": 2 })
         );
         assert_eq!(meta["extra_poll_failures"], 0);
 
         assert_eq!(kept(&with.files), kept(&plain.files));
-        let extra = Sent::Read(0x236, 2);
+        let extra = Sent::Read(0x05e, 2);
         let at: Vec<usize> = (0..with.sent.len())
             .filter(|&i| with.sent[i] == extra)
             .collect();

@@ -43,7 +43,7 @@ pub(crate) fn table_at(rate: BaudRate, vbus_raw: u16) -> (Client<FakePipe>, Id) 
     }
     // the sim runs no kernel to publish it
     c.pipe_mut().sim_mut().servo_table_mut(0, |t| {
-        t.telemetry.limits.window_floor_q15 = 4356;
+        t.telemetry.refs.window_floor_q15 = 4356;
     });
     (c, id)
 }
@@ -170,7 +170,7 @@ impl Rig {
     pub(crate) fn plant_at(shaft: i32, honors_stimulus: bool) -> Self {
         let mut r = Self::bench();
         r.c.pipe_mut().sim_mut().servo_table_mut(0, |t| {
-            t.telemetry.mode.refused_modes = 0;
+            t.telemetry.state.refused_modes = 0;
         });
         r.plant = Some(Plant {
             shaft,
@@ -196,7 +196,7 @@ impl Rig {
         self.c.pipe_mut().set_track(0, vec![s]);
         self.c.pipe_mut().sim_mut().servo_table_mut(0, |t| {
             t.telemetry.estimates.theta_hat_q16 = shaft << 16;
-            t.telemetry.estimates.omega_hat_cps = 0;
+            t.telemetry.estimates.omega_hat_q16 = 0;
         });
     }
 
@@ -214,8 +214,8 @@ impl Rig {
                 (
                     c.lifecycle.mode,
                     c.lifecycle.goal_velocity,
-                    c.inject.inject_accel_q88,
-                    c.inject.inject_half_periods,
+                    c.inject.bench_inject_accel_q88,
+                    c.inject.bench_inject_half_periods,
                     c.lifecycle.bus_deadman_ticks,
                 )
             });
@@ -246,9 +246,9 @@ impl Rig {
         for f in frames.iter_mut() {
             let (th, w, r) = at[(f.tick / DECIM_MED as u64) as usize];
             f.theta_hat_q16 = f.theta_hat_q16.map(|_| th as i32);
-            f.omega_hat_cps = f.omega_hat_cps.map(|_| w as i32);
+            f.omega_hat_q16 = f.omega_hat_q16.map(|_| w as i32);
             if on {
-                f.omega_ref_cps = f.omega_ref_cps.map(|_| r as i32);
+                f.bench_omega_ref_q16 = f.bench_omega_ref_q16.map(|_| r as i32);
             }
         }
         if let Some(p) = self.plant.as_mut() {
@@ -261,7 +261,7 @@ impl Rig {
     pub(crate) fn latch(&mut self, flags: u8, code: u8) {
         self.c.pipe_mut().sim_mut().servo_table_mut(0, |t| {
             t.telemetry.common.fault_flags = flags;
-            t.telemetry.mode.fault_code = code;
+            t.telemetry.state.fault_code = code;
         });
     }
 
@@ -427,7 +427,7 @@ impl Servo for Rig {
         self.bursts += 1;
         let drop = self.drop;
         self.c.pipe_mut().sim_mut().servo_table_mut(0, |t| {
-            let h = &mut t.telemetry_ext.health;
+            let h = &mut t.telemetry.health;
             h.tel_drop_count = h.tel_drop_count.wrapping_add(drop);
         });
         Ok(r)

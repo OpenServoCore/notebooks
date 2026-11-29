@@ -230,7 +230,7 @@ pub(crate) fn check_tel_chunks(chunks: Chunks) -> Result<Chunks> {
 }
 
 /// Chunks as a user writes them, a row's name ([`NAMED_ROWS`]) or
-/// `addr+len` joined by `,` (`0x236+2`, `0x236+2,0x242+8`; addresses hex or
+/// `addr+len` joined by `,` (`0x5e+2`, `0x5e+2,0x6a+8`; addresses hex or
 /// decimal), checked against the arm rules.
 pub(crate) fn parse_tel_chunks(text: &str) -> Result<Chunks> {
     if let Some((_, row)) = NAMED_ROWS.iter().find(|(name, _)| *name == text.trim()) {
@@ -251,7 +251,7 @@ pub(crate) fn parse_tel_chunks(text: &str) -> Result<Chunks> {
     check_tel_chunks(chunks)
 }
 
-/// The servo's identity block as the rig reads it, in one request: the
+/// The servo's identity block and its bus rate as the rig reads them: the
 /// capability word, the line's rate and the longest TEL row a burst arms
 /// with (protocol sec 5.4 and 5.6).
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
@@ -298,21 +298,32 @@ impl TelLine {
 }
 
 pub(crate) fn identity<P: Pipe>(c: &mut Client<P>, id: Id) -> Result<Identity> {
-    use osc_protocol::table::{BAUD_RATE_IDX, CAP_TEL_ROWS, CAPABILITY_FLAGS, TEL_ROW_BYTES_MAX};
-    let n = BAUD_RATE_IDX + 1 - CAPABILITY_FLAGS;
-    let raw = c.read(id, CAPABILITY_FLAGS, n).context("identity read")?;
-    let at = |addr: u16| raw.get((addr - CAPABILITY_FLAGS) as usize).copied();
-    let caps = u32::from_le_bytes(
-        raw.get(..4)
-            .and_then(|b| b.try_into().ok())
-            .unwrap_or([0; 4]),
-    );
+    use osc_protocol::table::{
+        BAUD_RATE_IDX, CAP_TEL_ROWS, CAPABILITY_FLAGS, FIRMWARE_VERSION, TEL_ROW_BYTES_MAX,
+    };
+    let n = TEL_ROW_BYTES_MAX + 1 - FIRMWARE_VERSION;
+    let raw = c.read(id, FIRMWARE_VERSION, n).context("identity read")?;
+    let at = |addr: u16, width: usize| {
+        let off = (addr - FIRMWARE_VERSION) as usize;
+        raw.get(off..off + width).context("short identity read")
+    };
+    let fw = u16::from_le_bytes(at(FIRMWARE_VERSION, 2)?.try_into()?);
+    // the bus settings lie where this build's table puts them only on a
+    // servo of its layout
+    if !osc_client::layout_matches(fw) {
+        return Err(osc_client::Error::Layout { fw }.into());
+    }
+    let caps = u32::from_le_bytes(at(CAPABILITY_FLAGS, 4)?.try_into()?);
     if caps & CAP_TEL_ROWS == 0 {
         bail!("the servo publishes no TEL row limits: its firmware predates packed TEL rows");
     }
-    let idx = at(BAUD_RATE_IDX).context("short identity read")?;
+    let max = at(TEL_ROW_BYTES_MAX, 1)?[0];
+    let idx = *c
+        .read(id, BAUD_RATE_IDX, 1)
+        .context("baud read")?
+        .first()
+        .context("short baud read")?;
     let baud = BaudRate::from_idx(idx).with_context(|| format!("baud_rate_idx {idx}"))?;
-    let max = at(TEL_ROW_BYTES_MAX).context("short identity read")?;
     Ok(Identity {
         caps,
         baud,
@@ -355,7 +366,7 @@ fn tel_arm(chunks: &Chunks, samples: u16) -> [u8; 4 * tel::CHUNKS_MAX + 2] {
 }
 
 const _: () =
-    assert!(control::CHUNK0_ADDR.addr + 4 * tel::CHUNKS_MAX as u16 == control::TEL_COUNT.addr);
+    assert!(control::TEL_CHUNK0_ADDR.addr + 4 * tel::CHUNKS_MAX as u16 == control::TEL_COUNT.addr);
 
 /// One TEL burst on the main bus of `chunks` rows, refused before anything
 /// is sent unless the servo would stream them on `line`. With `goal` Some
@@ -389,7 +400,7 @@ pub(crate) fn exchange_tel_burst<P: Pipe>(
             let bytes = value.to_le_bytes();
             c.write_hold(id, reg.addr, &bytes[..reg.width as usize])
                 .context("hold goal")?;
-            c.write_hold(id, control::CHUNK0_ADDR.addr, &arm)
+            c.write_hold(id, control::TEL_CHUNK0_ADDR.addr, &arm)
                 .context("hold tel arm")?;
             let inst = Inst::instruction(Opcode::Commit, 0);
             at_carrier(c)?;
@@ -397,8 +408,8 @@ pub(crate) fn exchange_tel_burst<P: Pipe>(
         }
         None => {
             let mut p = [0u8; 2 + 4 * tel::CHUNKS_MAX + 2];
-            let n =
-                build::write(&mut p, control::CHUNK0_ADDR.addr, &arm).context("tel arm payload")?;
+            let n = build::write(&mut p, control::TEL_CHUNK0_ADDR.addr, &arm)
+                .context("tel arm payload")?;
             let inst = Inst::instruction(Opcode::Write, 0);
             at_carrier(c)?;
             c.exchange_stream(id, inst, &p[..n], window)
@@ -523,8 +534,8 @@ fn arm_seen<P: Pipe>(c: &mut Client<P>, id: Id) -> Result<ArmSeen> {
     let sense = SenseParams {
         shunt_r_mohm: 0,
         gain_milli: 0,
-        vmotor_div_top: read_u16(c, id, calib::VMOTOR_DIV_TOP)?,
-        vmotor_div_bot: read_u16(c, id, calib::VMOTOR_DIV_BOT)?,
+        vmotor_div_top: read_u16(c, id, calib::VMOTOR_DIV_TOP_OHM)?,
+        vmotor_div_bot: read_u16(c, id, calib::VMOTOR_DIV_BOT_OHM)?,
         vdd_mv: read_u16(c, id, calib::VDD_MV)?,
     };
     Ok(ArmSeen {
@@ -557,8 +568,8 @@ mod tests {
     use osc_protocol::tel::Chunk;
 
     /// The static-load row and the rest row the notebooks stream.
-    const TEL_LOAD: Chunks = Chunks::one(0x238, 12);
-    const TEL_REST: Chunks = Chunks::one(0x236, 12);
+    const TEL_LOAD: Chunks = Chunks::one(0x060, 12);
+    const TEL_REST: Chunks = Chunks::one(0x05e, 12);
 
     fn fake(rate: BaudRate) -> (Client<FakePipe>, Id) {
         let pipe = FakePipe::new(rate, &[1]);
@@ -592,13 +603,13 @@ mod tests {
             TEL_RAW
         );
         assert_eq!(
-            err(Chunks::one(0x225, 2), BaudRate::B3000000, 12),
-            "TEL chunks 0x225+2 are not a row: each chunk starts and ends on an even address \
+            err(Chunks::one(0x04d, 2), BaudRate::B3000000, 12),
+            "TEL chunks 0x4d+2 are not a row: each chunk starts and ends on an even address \
              below 1024, the first one is not empty, and the row is at most 12 B"
         );
         assert_eq!(
             err(TEL_RAW, BaudRate::B3000000, 8),
-            "TEL chunks 0x236+2,0x23c+10 make 12 B rows; the servo streams rows of at most 8 B (its \
+            "TEL chunks 0x5e+2,0x64+10 make 12 B rows; the servo streams rows of at most 8 B (its \
              tel_row_bytes_max, protocol sec 5.6)"
         );
         assert!(err(Chunks::NONE, BaudRate::B3000000, 12).contains("not a row"));
@@ -622,7 +633,7 @@ mod tests {
                 .starts_with("TEL streams at 3 Mbaud only"),
             "{refused}"
         );
-        let regs = c.read(id, control::CHUNK0_ADDR.addr, 10).unwrap();
+        let regs = c.read(id, control::TEL_CHUNK0_ADDR.addr, 10).unwrap();
         assert_eq!(regs, [0; 10]);
     }
 
@@ -640,9 +651,9 @@ mod tests {
             TEL_RAW,
             TEL_LOAD,
             TEL_REST,
-            Chunks::two(Chunk::new(0x242, 8), one(t::VBUS_COUNTS)),
-            Chunks::two(Chunk::new(0x236, 4), one(t::TICK_FLAGS)),
-            Chunks::two(Chunk::new(0x236, 4), one(t::VREF_RAW)),
+            Chunks::two(Chunk::new(0x06a, 8), one(t::VBUS_COUNTS)),
+            Chunks::two(Chunk::new(0x05e, 4), one(t::TICK_FLAGS)),
+            Chunks::two(Chunk::new(0x05e, 4), one(t::VREF_RAW)),
         ] {
             let (mut c, id) = fake(BaudRate::B3000000);
             let floor = read_u16(&mut c, id, calib::I_WINDOW_MIN_TICKS).unwrap();
@@ -682,7 +693,7 @@ mod tests {
                 };
                 assert_eq!(*f, want, "{chunks:?}");
             }
-            let armed = c.read(id, control::CHUNK0_ADDR.addr, 8).unwrap();
+            let armed = c.read(id, control::TEL_CHUNK0_ADDR.addr, 8).unwrap();
             assert_eq!(armed, chunks.to_le_bytes(), "one write set the row");
         }
     }
@@ -701,22 +712,22 @@ mod tests {
     #[test]
     fn chunks_parse_as_the_user_writes_them() {
         assert_eq!(parse_tel_chunks("raw").unwrap(), TEL_RAW);
-        assert_eq!(parse_tel_chunks("0x236+2,0x23c+10").unwrap(), TEL_RAW);
-        assert_eq!(parse_tel_chunks("0x238+12").unwrap(), TEL_LOAD);
-        assert_eq!(parse_tel_chunks("566+12").unwrap(), TEL_REST);
+        assert_eq!(parse_tel_chunks("0x5e+2,0x64+10").unwrap(), TEL_RAW);
+        assert_eq!(parse_tel_chunks("0x60+12").unwrap(), TEL_LOAD);
+        assert_eq!(parse_tel_chunks("94+12").unwrap(), TEL_REST);
         assert_eq!(parse_tel_chunks(&chunks_text(&TEL_RAW)).unwrap(), TEL_RAW);
-        assert!(parse_tel_chunks("0x228").is_err());
-        assert!(parse_tel_chunks("0x224+2,0x228+2,0x22c+2").is_err());
-        assert!(parse_tel_chunks("0x229+2").is_err());
+        assert!(parse_tel_chunks("0x50").is_err());
+        assert!(parse_tel_chunks("0x4c+2,0x50+2,0x54+2").is_err());
+        assert!(parse_tel_chunks("0x51+2").is_err());
     }
 
     /// The arm is the chunks then the count, LE: one 10 B WRITE at
-    /// `chunk0_addr`.
+    /// `tel_chunk0_addr`.
     #[test]
     fn the_arm_is_the_chunks_then_the_count() {
         assert_eq!(
             tel_arm(&TEL_RAW, 4000),
-            [0x36, 0x02, 2, 0, 0x3c, 0x02, 10, 0, 0xA0, 0x0F]
+            [0x5e, 0x00, 2, 0, 0x64, 0x00, 10, 0, 0xA0, 0x0F]
         );
     }
 
@@ -757,8 +768,8 @@ mod tests {
 
     #[test]
     fn telemetry_span_covers_the_region_through_the_floor() {
-        assert_eq!(TEL_BASE, 0x200);
-        assert_eq!(TEL_LEN, 0x80);
+        assert_eq!(TEL_BASE, 0x010);
+        assert_eq!(TEL_LEN, 0x74);
     }
 
     #[test]

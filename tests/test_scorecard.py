@@ -1829,16 +1829,20 @@ def test_a_run_records_the_servos_constant_state(bus):
     assert constants(rung, 2) == doc
     assert list(doc) == ["addr", "raw", "fields", "writable", "pos_table", "wide_codes", "settings",
                          "refused_modes", "unsaved", "hash"]
-    # CONFIG and CALIB end where the servo's own descriptor places torque_enable, 0xc0 on the fake
-    assert doc["addr"] == 0 and bytes.fromhex(doc["raw"]) == bytes(servo.table[:0xC0])
-    assert doc["raw"][2 * 0x40:2 * 0x44] == "149d0400" and bytes.fromhex(doc["raw"])[0x91:0xA1] == SLOTS
-    below = {n: f for n, f in servo.FIELDS.items() if f[0] < 0xC0}
-    assert doc["fields"] == {n: servo.decoded(n) for n in below}
+    # CONFIG and CALIB run from where the servo's own descriptor places id up to profile_words, 0x10 and
+    # 0xb8 on the fake
+    assert doc["addr"] == 0x10 and bytes.fromhex(doc["raw"]) == bytes(servo.table[0x10:0xB8])
+    saved = bytes.fromhex(doc["raw"])
+    assert saved[0x40 - 0x10:0x44 - 0x10].hex() == "149d0400" and saved[0x91 - 0x10:0xA1 - 0x10] == SLOTS
+    run = {n: f for n, f in servo.FIELDS.items() if 0x10 <= f[0] < 0xB8}
+    # the identity block's fields are listed beside the run, and no byte of theirs is in it
+    assert doc["fields"] == {"model_number": 257, **{n: servo.decoded(n) for n in run}}
     assert (doc["fields"]["p_kp_q88"], doc["fields"]["drive_polarity"], doc["fields"][wc.FIELD]) == (
         40212, "on", SLOTS.hex(" "))
     # the fields a host may write, by the servo's own descriptor: the read-only ones are not among them
-    assert doc["writable"] == [n for n, f in below.items() if f[2] == "rw"]
+    assert doc["writable"] == [n for n, f in run.items() if f[2] == "rw"]
     assert "model_number" in doc["fields"] and "model_number" not in doc["writable"]
+    assert "profile_words" not in doc["fields"] and "torque_enable" not in doc["fields"]
     # the table's 256 points beside their sha1, which alone is in the hash
     assert doc["pos_table"] == {"state": "IDENTITY", "points_sha1": NO_POINTS, "points": bytes(512).hex()}
     assert doc["hash"] == sc.config_hash({**{k: doc[k] for k in sc.HASHED},
@@ -1864,7 +1868,7 @@ def test_the_constant_state_is_read_once_a_run_after_the_set_is_on_and_before_it
     # the fields and the bytes under them, the table's window, its state and its 8 pages, the slots, the status: 23
     # calls, the bytes one `osc-bus read` more on a servo whose CONFIG and CALIB outrun a status frame
     window, points = (synth.LUT_FIELDS[n][0] for n in (postable.WINDOW, postable.POINTS))
-    read = [("dump",), ("read", 0, 0xC0), ("field", postable.WINDOW), ("field", postable.POINTS),
+    read = [("dump",), ("read", 0x10, 0xB8 - 0x10), ("field", postable.WINDOW), ("field", postable.POINTS),
             ("get", "pos_lut_state")]
     for page in range(postable.PAGES):
         read += [("write", window, bytes([page, postable.FETCH])), ("read", points, 64)]
@@ -1962,9 +1966,9 @@ def test_a_servo_whose_descriptor_names_no_slots_records_none(bus, monkeypatch, 
     assert constants(r["dir"], 1)["wide_codes"] is None
 
 
-def test_a_dump_that_names_no_control_field_is_refused(bus, monkeypatch, tmp_path):
+def test_a_dump_that_names_no_saved_run_is_refused(bus, monkeypatch, tmp_path):
     monkeypatch.setattr(sc.osc, "dump", lambda: [(0, "model_number", "ro", 257)])
-    with pytest.raises(SystemExit, match="names no torque_enable"):
+    with pytest.raises(SystemExit, match="names no id or profile_words"):
         sc.record_constants({"dir": tmp_path / "rung", "set": bus["set"], "ran": bus["set"]}, 1)
     assert not (tmp_path / "rung").exists()
 

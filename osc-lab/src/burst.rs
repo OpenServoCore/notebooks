@@ -120,8 +120,8 @@ fn rail_mv<P: Pipe>(c: &mut Client<P>, id: Id, lim: &ServoLimits) -> Result<f64>
     let sense = SenseParams {
         shunt_r_mohm: 0,
         gain_milli: 0,
-        vmotor_div_top: read_u16(c, id, calib::VMOTOR_DIV_TOP)?,
-        vmotor_div_bot: read_u16(c, id, calib::VMOTOR_DIV_BOT)?,
+        vmotor_div_top: read_u16(c, id, calib::VMOTOR_DIV_TOP_OHM)?,
+        vmotor_div_bot: read_u16(c, id, calib::VMOTOR_DIV_BOT_OHM)?,
         vdd_mv: read_u16(c, id, calib::VDD_MV)?,
     };
     Ok(lim.vbus as f64 * volts_per_count(&sense) * 1000.0)

@@ -13,9 +13,9 @@
 //! [`BurstIo`] is the four wire moves and the sleep the handshake needs, the
 //! driver supplies them. The page walk is the only part with a protocol
 //! subtlety - the servo copies a page into the readback window from its main
-//! loop with `page_echo` as the guard (0xFF while copying, the page number
-//! after a fence), so a reply whose echo does not match the requested page
-//! is a plain retry.
+//! loop with `burst_page_echo` as the guard (0xFF while copying, the page
+//! number after a fence), so a reply whose echo does not match the
+//! requested page is a plain retry.
 //!
 //! The burst window is ADC time the scan does not run, so the pre-arm rail,
 //! the current-sense bias and the terminal divider bias come from a
@@ -318,7 +318,10 @@ impl<E: fmt::Display> fmt::Display for Error<E> {
             }
             Error::Short { got, want } => write!(f, "burst read returned {got} B, need {want}"),
             Error::Len { got } => {
-                write!(f, "servo published samples_len {got}, expected {SAMPLES}")
+                write!(
+                    f,
+                    "servo published burst_samples_len {got}, expected {SAMPLES}"
+                )
             }
             Error::Chans { want, got } => {
                 write!(f, "armed chans {want}, servo echoed {got}")
@@ -326,7 +329,7 @@ impl<E: fmt::Display> fmt::Display for Error<E> {
             Error::FrameLen { chans, got } => {
                 write!(
                     f,
-                    "chans {chans} needs frame_len {}, servo published {got}",
+                    "chans {chans} needs burst_frame_len {}, servo published {got}",
                     frame_len(*chans)
                 )
             }
@@ -368,7 +371,7 @@ pub fn parse_header(raw: &[u8]) -> Option<Header> {
         samples_len: u16_at(raw, off(reg::SAMPLES_LEN)),
         step_index: u16_at(raw, off(reg::STEP_INDEX)),
         start_cnt: u16_at(raw, off(reg::START_CNT)),
-        pwm_arr: u16_at(raw, off(reg::PWM_ARR)),
+        pwm_arr: u16_at(raw, off(reg::PWM_PERIOD_TICKS)),
         start_dir: raw[off(reg::START_DIR)],
         restore_dir: raw[off(reg::RESTORE_DIR)],
     })
@@ -620,7 +623,7 @@ mod tests {
                 raw[off(reg::SAMPLES_LEN)..][..2].copy_from_slice(&(SAMPLES as u16).to_le_bytes());
                 raw[off(reg::STEP_INDEX)..][..2].copy_from_slice(&485u16.to_le_bytes());
                 raw[off(reg::START_CNT)..][..2].copy_from_slice(&1094u16.to_le_bytes());
-                raw[off(reg::PWM_ARR)..][..2].copy_from_slice(&1200u16.to_le_bytes());
+                raw[off(reg::PWM_PERIOD_TICKS)..][..2].copy_from_slice(&1200u16.to_le_bytes());
                 raw[off(reg::START_DIR)] = 1;
                 raw[off(reg::RESTORE_DIR)] = 0;
             }

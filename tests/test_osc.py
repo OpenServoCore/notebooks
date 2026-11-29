@@ -10,8 +10,8 @@ from oscnb import osc
 
 
 # where the fake servo's descriptor places the fields of the default TEL rows
-PLACES = {"pos": (0x236, 2), "vbus_raw": (0x238, 2), "current_raw": (0x23c, 2), "vmotor_b": (0x240, 2),
-          "duty_ticks": (0x242, 2), "current_trough": (0x244, 2)}
+PLACES = {"pos": (0x5e, 2), "vbus_raw": (0x60, 2), "current_raw": (0x64, 2), "vmotor_b": (0x68, 2),
+          "duty_ticks": (0x6a, 2), "current_trough": (0x6c, 2)}
 
 
 def got(name):
@@ -140,23 +140,23 @@ def test_the_soft_limits_go_as_one_write_of_both_at_the_low_ones_address(monkeyp
 
 def test_the_default_rows_are_placed_by_the_servos_descriptor(ran, tmp_path):
     # at these places they are the rows that were typed as addresses
-    assert osc.row(osc.CHUNKS_RAW) == "0x238+12"
-    assert osc.row(osc.CHUNKS_TROUGH) == "0x238+2,0x23c+10"
-    assert osc.row(osc.CHUNKS_REST) == "0x236+12"
-    assert osc.row(osc.CHUNKS_SERVO) == "0x236+2,0x23c+10"
+    assert osc.row(osc.CHUNKS_RAW) == "0x60+12"
+    assert osc.row(osc.CHUNKS_TROUGH) == "0x60+2,0x64+10"
+    assert osc.row(osc.CHUNKS_REST) == "0x5e+12"
+    assert osc.row(osc.CHUNKS_SERVO) == "0x5e+2,0x64+10"
     ran.clear()
     osc.track(tmp_path / "t", "position", ["hold@500"])
     assert [c[4] for c in ran[:-1]] == ["pos", "current_raw", "current_trough"]
-    assert ran[-1][ran[-1].index("--tel-chunks") + 1] == "0x236+2,0x23c+10"
+    assert ran[-1][ran[-1].index("--tel-chunks") + 1] == "0x5e+2,0x64+10"
     # text goes to the tool as it stands
-    osc.sweep(tmp_path / "s", [10], tel_chunks="0x258+8")
-    assert ran[-1][ran[-1].index("--tel-chunks") + 1] == "0x258+8"
+    osc.sweep(tmp_path / "s", [10], tel_chunks="0x34+8")
+    assert ran[-1][ran[-1].index("--tel-chunks") + 1] == "0x34+8"
 
 
 def test_a_row_follows_its_fields_and_is_refused_where_the_descriptor_cannot_place_it(monkeypatch):
-    moved = {"pos": (0x5e, 2, b""), "current_raw": (0x64, 2, b""), "current_trough": (0x6c, 2, b"")}
+    moved = {"pos": (0x236, 2, b""), "current_raw": (0x23c, 2, b""), "current_trough": (0x244, 2, b"")}
     monkeypatch.setattr(osc, "field", moved.get)
-    assert osc.row(osc.CHUNKS_SERVO) == "0x5e+2,0x64+10"
+    assert osc.row(osc.CHUNKS_SERVO) == "0x236+2,0x23c+10"
     with pytest.raises(RuntimeError, match="names no vbus_raw"):
         osc.row(osc.CHUNKS_TROUGH)
     with pytest.raises(RuntimeError, match="places pos ahead of current_raw"):

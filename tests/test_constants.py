@@ -57,7 +57,7 @@ class Servo(synth.Servo):
               "drive_polarity": (0x4b, 1, "rw", "bool"), "stall_omega_max_cps": (0x50, 2, "rw", "uint"),
               "r_q12": (0x80, 2, "rw", "uint"), "recip_ke_q610": (0x82, 2, "rw", "uint"),
               wc.FIELD: (0x91, 16, "rw", "bytes"), "tick_hz": (0xa2, 2, "ro", "uint"),
-              "torque_enable": (0xc0, 1, "rw", "bool"), **synth.LUT_FIELDS}
+              **synth.PROFILE_FIELDS, "torque_enable": (0xc0, 1, "rw", "bool"), **synth.LUT_FIELDS}
     STORED = {**synth.Servo.STORED, "id": 1, "pos_max_soft_counts": 3560, "current_limit_counts": 554,
               "stall_omega_max_cps": 500, "recip_ke_q610": 11817, "tick_hz": 20000}
 
@@ -588,6 +588,38 @@ def test_install_from_blank_equals_the_set(target, bench, tmp_path, capsys):
     assert cn.install(target, root=tmp_path) == [] and bench.wrote() == []
 
 
+class Supplied(Bench):
+    """The fake servo with the supply word, read-only as the board fact a
+    servo publishes it as."""
+
+    FIELDS = dict(sorted({**Bench.FIELDS, "vdd_mv": (0xb0, 2, "ro", "uint")}.items(),
+                         key=lambda item: item[1][0]))
+    STORED = {**Bench.STORED, "vdd_mv": 3300}
+
+
+def test_an_install_holds_the_supply_word_to_the_set_and_never_writes_it(monkeypatch, tmp_path):
+    servo = Supplied().stub(monkeypatch)
+    doc, _ = cn.adopt(PAIR, record(tmp_path), root=tmp_path)
+    # a read-only word is in no adopted set; the set of record holds it as a pin
+    assert "vdd_mv" not in doc["fields"]
+    pin = {"value": 3300, "class": "pinned", "why": "the board entry's nominal supply", "rung": "r",
+           "protection": None}
+    pinned = {**doc, "fields": {**doc["fields"], "vdd_mv": pin}}
+    pinned = {**pinned, "hash": cn.hashes(pinned)}
+    servo.log.clear()
+    assert cn.install(pinned, root=tmp_path) == [] and servo.wrote() == []
+    two = deviated(pinned, p_kp_q88=4000)
+    assert cn.install(two, root=tmp_path) == ["p_kp_q88"]
+    assert servo.wrote() == [("set", "p_kp_q88", "4000")]
+    # a set at another supply is refused before anything is written
+    servo.reboot()
+    servo.log.clear()
+    off = deviated(pinned, vdd_mv=3293, p_kp_q88=4000)
+    with pytest.raises(settings.Refused, match=r"^vdd_mv: servo 3300, set 3293: this tool never writes it$"):
+        cn.install(off, root=tmp_path)
+    assert servo.wrote() == []
+
+
 def test_install_on_an_equal_servo_writes_nothing(stored, bench, tmp_path):
     assert cn.install(stored, root=tmp_path) == [] and bench.wrote() == []
     # it reads the torque and the state, and no more
@@ -869,10 +901,10 @@ class Geared(Bench):
     """The fake servo with the angle map and the gear fields the first
     rules bind."""
 
-    FIELDS = {**{n: f for n, f in Bench.FIELDS.items() if f[0] < 0xc0},
+    FIELDS = {**{n: f for n, f in Bench.FIELDS.items() if f[0] < 0xb0},
               "angle_min_cdeg": (0xa8, 2, "rw", "int"), "angle_max_cdeg": (0xaa, 2, "rw", "int"),
               "gear_ratio_centi": (0xac, 2, "rw", "uint"), "gear_class": (0xae, 1, "rw", "class"),
-              **{n: f for n, f in Bench.FIELDS.items() if f[0] >= 0xc0}}
+              **{n: f for n, f in Bench.FIELDS.items() if f[0] >= 0xb0}}
     STORED = {**Bench.STORED, "angle_min_cdeg": 0, "angle_max_cdeg": 18774, "gear_ratio_centi": 30805,
               "gear_class": 2}
 

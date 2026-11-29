@@ -1,4 +1,4 @@
-tick,theta_hat_q16,omega_hat_cps,omega_ref_cps
+tick,theta_hat_q16,omega_hat_q16,bench_omega_ref_q16
 0,65536000,48627712,48627712
 1,65536000,48627712,48627712
 2,65536000,48627712,48627712
