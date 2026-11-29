@@ -70,7 +70,7 @@ STATES = ("IDENTITY", "LOADING", "LIVE", "REJECT_TORQUE", "REJECT_ENDS",
           "REJECT_SHAPE")
 STORE, FETCH, COMMIT = 1, 2, 3          # pos_lut_cmd
 # the window, page then cmd then points then state, protocol sec 5.7
-WINDOW_ADDR, POINTS_ADDR = 0x19C, 0x19E
+WINDOW, POINTS = "pos_lut_page", "pos_lut_points"
 COMMIT_WAIT_S = 0.05    # s between reads of a COMMIT still LOADING
 COMMIT_TRIES = 20       # reads before giving up on its verdict
 
@@ -492,11 +492,29 @@ class Step:
     note: str = ""
 
 
-def install_steps(t):
+def window():
+    """(window, points) addresses, where the servo's own descriptor places
+    `pos_lut_page` and `pos_lut_points`; refused when it names either not,
+    or the points do not follow the page and the cmd, as one STORE writes
+    them."""
+    at = [osc.field(name) for name in (WINDOW, POINTS)]
+    missing = [name for name, a in zip((WINDOW, POINTS), at) if a is None]
+    if missing:
+        raise settings.Refused(f"the servo's descriptor names no {', '.join(missing)}: its image has no "
+                               "position table window")
+    page, points = at[0][0], at[1][0]
+    if points != page + 2:
+        raise settings.Refused(f"the servo's descriptor places {POINTS} at 0x{points:x}, not two bytes behind "
+                               f"{WINDOW} at 0x{page:x}")
+    return page, points
+
+
+def install_steps(t, window_addr):
     """The install's steps 1 to 4 for table `t`, section headings as
-    strings between them: what `plan` prints and `install` runs. A
-    table of all-zero points is the identity, and its COMMIT is to land
-    IDENTITY, as a boot reads such an array (protocol sec 5.7)."""
+    strings between them: what `plan` prints and `install` runs, the
+    window at `window_addr`. A table of all-zero points is the identity,
+    and its COMMIT is to land IDENTITY, as a boot reads such an array
+    (protocol sec 5.7)."""
     states = ", ".join(f"{i} {s}" for i, s in enumerate(STATES))
     landed = (Step("poll", "pos_lut_state", "LIVE",
                    note="again while 1 LOADING; 2 LIVE goes on, any REJECT stops here") if np.any(t.points)
@@ -507,7 +525,7 @@ def install_steps(t):
         Step("get", "torque_enable", "off", note="off; STORE and COMMIT are refused under torque"),
         Step("get", "raw_min", t.raw_min, note=f"{t.raw_min}, the stop the table was built against; else rebuild"),
         Step("get", "raw_max", t.raw_max, note=f"{t.raw_max}"),
-        Step("get", "pos_lut_page", note=f"addr 0x{WINDOW_ADDR:04x}: page, cmd, points, state in a row"),
+        Step("get", "pos_lut_page", note=f"addr 0x{window_addr:04x}: page, cmd, points, state in a row"),
         Step("get", "pos_lut_state", note=f"the state before: {states}"),
         "2. STORE, one 66 B write a page: page, cmd 1, 32 points i16 LE",
     ]
@@ -523,23 +541,25 @@ def install_steps(t):
     return out
 
 
-def shown_step(s, o):
+def shown_step(s, o, at):
     if isinstance(s, str):
         return f"# {s}"
     if s.op in ("get", "poll"):
         return f"{o} get {s.field:<16} # {s.note}"
     if s.op == "write":
-        return f"{o} write 0x{WINDOW_ADDR:x} {s.data.hex()}"
-    return (f"{o} write 0x{WINDOW_ADDR:x} {bytes([s.page, FETCH]).hex()} && "
-            f"{o} read 0x{POINTS_ADDR:x} {len(s.data)}")
+        return f"{o} write 0x{at[0]:x} {s.data.hex()}"
+    return (f"{o} write 0x{at[0]:x} {bytes([s.page, FETCH]).hex()} && "
+            f"{o} read 0x{at[1]:x} {len(s.data)}")
 
 
 def plan(pair):
-    """The install's wire steps as `osc-bus` commands, one string; runs none."""
+    """The install's wire steps as `osc-bus` commands, one string; runs
+    none, and reads only where the servo places the window."""
     t, doc = load(pair)
+    at = window()
     o = f"osc-bus -i {osc.ID}"
     lines = [f"# install {results.rel(out_path(pair))} (protocol sec 5.7); nothing here has run"]
-    lines += [shown_step(s, o) for s in install_steps(t)]
+    lines += [shown_step(s, o, at) for s in install_steps(t, at[0])]
     lines += [
         "# 5. no SAVE: the table stands volatile and the servo reads unsaved. The pair's",
         "#    constant set saves it with the rest (python -m oscnb.constants install, then",
@@ -562,11 +582,13 @@ def got(s):
     return state_name(v) if s.field == "pos_lut_state" else v
 
 
-def fetch(page, n=2 * PAGE_POINTS):
+def fetch(page, n=2 * PAGE_POINTS, at=None):
     """The first `n` bytes of page `page` of the array the servo holds:
-    a FETCH brings the page into the window, which is read."""
-    osc.write(WINDOW_ADDR, bytes([page, FETCH]))
-    return osc.read(POINTS_ADDR, n)
+    a FETCH brings the page into the window, which is read. `at` is
+    `window()`, read when None."""
+    at = at or window()
+    osc.write(at[0], bytes([page, FETCH]))
+    return osc.read(at[1], n)
 
 
 def on_servo():
@@ -574,7 +596,8 @@ def on_servo():
     and every page fetched, the 256 points i16 LE in a row. A FETCH is
     never gated and moves neither the state nor the unsaved bit (protocol
     sec 5.7)."""
-    return state_name(osc.get("pos_lut_state")), b"".join(fetch(p) for p in range(PAGES))
+    at = window()
+    return state_name(osc.get("pos_lut_state")), b"".join(fetch(p, at=at) for p in range(PAGES))
 
 
 def install(pair):
@@ -588,7 +611,8 @@ def install(pair):
 def install_table(t):
     """`install` for a Table at hand: its steps 1 to 4 run on the servo;
     returns the Table."""
-    for s in install_steps(t):
+    at = window()
+    for s in install_steps(t, at[0]):
         if isinstance(s, str):
             continue
         if s.op == "get":
@@ -596,7 +620,7 @@ def install_table(t):
             if s.want is not None and not settings.same(s.want, v):
                 raise settings.Refused(f"{s.field} reads {v}, the install wants {s.want}")
         elif s.op == "write":
-            osc.write(WINDOW_ADDR, s.data)
+            osc.write(at[0], s.data)
         elif s.op == "poll":
             for _ in range(COMMIT_TRIES):
                 v = got(s)
@@ -613,7 +637,7 @@ def install_table(t):
             if v != s.want:
                 raise settings.Refused(f"the COMMIT landed {v}, not {s.want}")
         else:
-            back = fetch(s.page, len(s.data))
+            back = fetch(s.page, len(s.data), at)
             if back != s.data:
                 raise settings.Refused(f"page {s.page} reads back {back.hex()}, it was stored as {s.data.hex()}")
     return t

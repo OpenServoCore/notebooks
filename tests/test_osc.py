@@ -9,14 +9,27 @@ import pytest
 from oscnb import osc
 
 
+# where the fake servo's descriptor places the fields of the default TEL rows
+PLACES = {"pos": (0x236, 2), "vbus_raw": (0x238, 2), "current_raw": (0x23c, 2), "vmotor_b": (0x240, 2),
+          "duty_ticks": (0x242, 2), "current_trough": (0x244, 2)}
+
+
+def got(name):
+    """`osc-bus get`'s line for a field of PLACES."""
+    addr, width = PLACES[name]
+    return f"{name} = 0 (addr 0x{addr:x}, {width} B, raw {' '.join(['00'] * width)})\n"
+
+
 @pytest.fixture
 def ran(monkeypatch):
-    """Every command line the module starts, none run."""
+    """Every command line the module starts, none run; a `get` of a field
+    of PLACES is answered with its place."""
     cmds = []
 
     def fake_run(cmd, **kw):
         cmds.append(cmd)
-        return subprocess.CompletedProcess(cmd, 0, stdout="p_kp_q88 = 5\n", stderr="bus at 3000000 baud\n")
+        out = got(cmd[4]) if cmd[3:4] == ["get"] and cmd[4] in PLACES else "p_kp_q88 = 5\n"
+        return subprocess.CompletedProcess(cmd, 0, stdout=out, stderr="bus at 3000000 baud\n")
 
     monkeypatch.setattr(osc.subprocess, "run", fake_run)
     monkeypatch.setattr(osc.subprocess, "Popen", lambda cmd, **kw: cmds.append(cmd))
@@ -39,10 +52,16 @@ def every_call(tmp_path):
     osc.sweep(tmp_path / "s", [10], background=True)
 
 
+def tools(bus):
+    """Which tool each call of `every_call` runs: the default rows of the
+    track and the two sweeps are placed through `osc-bus` first."""
+    lab = osc.LAB
+    return [bus] * 8 + [bus] * 3 + [lab, lab] + [bus] * 2 + [lab] + [bus] * 2 + [lab]
+
+
 def test_using_names_the_tool_of_every_osc_call_in_its_body_and_no_other(ran, tmp_path):
-    labs = [osc.LAB] * 4
     every_call(tmp_path)
-    assert [c[0] for c in ran] == [osc.TOOL] * 8 + labs and osc.tool() == osc.TOOL
+    assert [c[0] for c in ran] == tools(osc.TOOL) and osc.tool() == osc.TOOL
     ran.clear()
     with osc.using("new/osc"):
         assert osc.tool() == "new/osc"
@@ -53,7 +72,7 @@ def test_using_names_the_tool_of_every_osc_call_in_its_body_and_no_other(ran, tm
             osc.run("status")
         osc.run("status")
     # the flash pings first, with the tool that flashes
-    assert [c[0] for c in ran] == ["new/osc"] * 8 + labs + ["new/osc", str(tmp_path / "other"), "new/osc"]
+    assert [c[0] for c in ran] == tools("new/osc") + ["new/osc", str(tmp_path / "other"), "new/osc"]
     ran.clear()
     with pytest.raises(RuntimeError, match="stop"):
         with osc.using("new/osc"):
@@ -65,7 +84,7 @@ def test_using_names_the_tool_of_every_osc_call_in_its_body_and_no_other(ran, tm
 def test_a_track_names_the_goal_period_only_when_it_is_given_one(ran, tmp_path):
     osc.track(tmp_path / "t", "position", ["goal:2100@20", "goal:2101@20"], goal_period_ms=25.6)
     osc.track(tmp_path / "t", "position", ["hold@500"])
-    held, free = ran
+    held, free = [c for c in ran if c[0] == osc.LAB]
     assert held[held.index("--goal-period-ms") + 1] == "25.6"
     assert "--goal-period-ms" not in free
 
@@ -117,3 +136,28 @@ def test_the_soft_limits_go_as_one_write_of_both_at_the_low_ones_address(monkeyp
     places["pos_max_soft_counts"] = (0x30, 4, b"")
     with pytest.raises(RuntimeError, match="does not place pos_max_soft_counts right behind"):
         osc.set_soft(0, 0)
+
+
+def test_the_default_rows_are_placed_by_the_servos_descriptor(ran, tmp_path):
+    # at these places they are the rows that were typed as addresses
+    assert osc.row(osc.CHUNKS_RAW) == "0x238+12"
+    assert osc.row(osc.CHUNKS_TROUGH) == "0x238+2,0x23c+10"
+    assert osc.row(osc.CHUNKS_REST) == "0x236+12"
+    assert osc.row(osc.CHUNKS_SERVO) == "0x236+2,0x23c+10"
+    ran.clear()
+    osc.track(tmp_path / "t", "position", ["hold@500"])
+    assert [c[4] for c in ran[:-1]] == ["pos", "current_raw", "current_trough"]
+    assert ran[-1][ran[-1].index("--tel-chunks") + 1] == "0x236+2,0x23c+10"
+    # text goes to the tool as it stands
+    osc.sweep(tmp_path / "s", [10], tel_chunks="0x258+8")
+    assert ran[-1][ran[-1].index("--tel-chunks") + 1] == "0x258+8"
+
+
+def test_a_row_follows_its_fields_and_is_refused_where_the_descriptor_cannot_place_it(monkeypatch):
+    moved = {"pos": (0x5e, 2, b""), "current_raw": (0x64, 2, b""), "current_trough": (0x6c, 2, b"")}
+    monkeypatch.setattr(osc, "field", moved.get)
+    assert osc.row(osc.CHUNKS_SERVO) == "0x5e+2,0x64+10"
+    with pytest.raises(RuntimeError, match="names no vbus_raw"):
+        osc.row(osc.CHUNKS_TROUGH)
+    with pytest.raises(RuntimeError, match="places pos ahead of current_raw"):
+        osc.row([("current_raw", "pos")])

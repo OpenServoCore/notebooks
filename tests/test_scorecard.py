@@ -1861,14 +1861,15 @@ def test_the_constant_state_is_read_once_a_run_after_the_set_is_on_and_before_it
     monkeypatch.setattr(sc.osc, "track", tracked)
     f = deviation(tmp_path, "soft", p_kp_q88=5026)
     sc.run("04-soft", "abc123", "f" * 40, runs=2, deviation=f, servo=SERVO, board=BOARD)
-    # the fields and the bytes under them, the table's state and its 8 pages, the slots, the status: 21 calls,
-    # the bytes one `osc-bus read` more on a servo whose CONFIG and CALIB outrun a status frame
-    read = [("dump",), ("read", 0, 0xC0), ("get", "pos_lut_state")]
+    # the fields and the bytes under them, the table's window, its state and its 8 pages, the slots, the status: 23
+    # calls, the bytes one `osc-bus read` more on a servo whose CONFIG and CALIB outrun a status frame
+    window, points = (synth.LUT_FIELDS[n][0] for n in (postable.WINDOW, postable.POINTS))
+    read = [("dump",), ("read", 0, 0xC0), ("field", postable.WINDOW), ("field", postable.POINTS),
+            ("get", "pos_lut_state")]
     for page in range(postable.PAGES):
-        read += [("write", postable.WINDOW_ADDR, bytes([page, postable.FETCH])),
-                 ("read", postable.POINTS_ADDR, 64)]
+        read += [("write", window, bytes([page, postable.FETCH])), ("read", points, 64)]
     read += [("field", wc.FIELD), ("status",)]
-    assert len(read) == 21
+    assert len(read) == 23
     # the install: the state, the one field with its read-back, the state again, which must be the set; then a
     # state a run; then the reboot and its settings word
     expected = [*read, ("set", "p_kp_q88", "5026"), ("get", "p_kp_q88"), *read]
@@ -1952,7 +1953,8 @@ def test_what_the_servo_says_of_its_state_is_recorded_and_refuses_no_run(bus, tm
 
 
 def test_a_servo_whose_descriptor_names_no_slots_records_none(bus, monkeypatch, tmp_path):
-    monkeypatch.setattr(sc.osc, "field", lambda name: None)
+    field = sc.osc.field
+    monkeypatch.setattr(sc.osc, "field", lambda name: None if name == wc.FIELD else field(name))
     doc = {**bus["set"], "wide_codes": None}
     r = {"dir": tmp_path / "rung", "set": {**doc, "hash": cn.hashes(doc)}}
     r["ran"] = r["set"]

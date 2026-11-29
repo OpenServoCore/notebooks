@@ -205,24 +205,52 @@ def flash(image, rate=FLASH_RATE):
     return last
 
 
+def row(spans):
+    """A TEL row as `osc-lab` takes it, `addr+len` joined by `,`, placed by
+    the servo's own descriptor: each span a field name, or a (first, last)
+    pair for the run from the first's address to the end of the last."""
+    parts = []
+    for span in spans:
+        first, last = (span, span) if isinstance(span, str) else span
+        at = {}
+        for name in dict.fromkeys((first, last)):
+            at[name] = field(name)
+            if at[name] is None:
+                raise RuntimeError(f"the servo's descriptor names no {name}")
+        start, end = at[first][0], at[last][0] + at[last][1]
+        if end <= start:
+            raise RuntimeError(f"the servo's descriptor places {last} ahead of {first}")
+        parts.append(f"0x{start:x}+{end - start}")
+    return ",".join(parts)
+
+
+def row_text(tel_chunks):
+    """`tel_chunks` as `osc-lab` takes it: text as it stands, spans by
+    `row`."""
+    return tel_chunks if isinstance(tel_chunks, str) else row(tel_chunks)
+
+
+# The TEL rows below are spans of field names, which `row` places by the
+# servo's own descriptor when a capture starts.
+
 # The TEL row a static load wants, one chunk: vbus_raw, ntc_raw, current_raw,
 # vmotor_a, vmotor_b, duty_ticks. The six are contiguous in the table and fill
 # the 12-byte row, so the position, which a resistor has no use for, stays out
 # and every stream carries the rail and the board temperature.
-CHUNKS_RAW = "0x238+12"
+CHUNKS_RAW = (("vbus_raw", "duty_ticks"),)
 # the rail, then current_raw to current_trough: the crest and the trough of the shunt with the taps and the duty, no NTC
-CHUNKS_TROUGH = "0x238+2,0x23c+10"
+CHUNKS_TROUGH = ("vbus_raw", ("current_raw", "current_trough"))
 
 # The TEL row a rest stream wants: pos, then the same six less the duty, which
 # a rest has no use for. The ADC's own 1.2 V reference, which gives VDD, is
 # not in the tick block: the servo reads it once at boot, and a capture reads
 # it once by name (`bench.read_vref`).
-CHUNKS_REST = "0x236+12"
+CHUNKS_REST = (("pos", "vmotor_b"),)
 
 # The TEL row a servo capture wants: pos, then current_raw to current_trough,
 # the crest and the trough of the shunt with the taps and the duty. The rail
 # and the NTC stay out of the row; the runner polls them before each segment.
-CHUNKS_SERVO = "0x236+2,0x23c+10"
+CHUNKS_SERVO = ("pos", ("current_raw", "current_trough"))
 
 
 def sweep(out, duty, window_ms=150, baseline_ms=1000, rest_ms=500,
@@ -235,7 +263,8 @@ def sweep(out, duty, window_ms=150, baseline_ms=1000, rest_ms=500,
     presses the rungs into it, `guard_lo` and `guard_hi` set the seek
     envelope in counts, `settle_ms` the still time before a rung, all as the
     tool takes them. `park` False leaves the shaft where the last rung left
-    it, a stop press still wound, for the caller to center. `background`
+    it, a stop press still wound, for the caller to center. `tel_chunks` is
+    the TEL row, spans for `row` or text as the tool takes it. `background`
     returns the running Popen instead of waiting."""
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
@@ -243,7 +272,7 @@ def sweep(out, duty, window_ms=150, baseline_ms=1000, rest_ms=500,
             "--window-ms", window_ms, "--baseline-ms", baseline_ms,
             "--rest-ms", rest_ms, "--dirs", dirs]
     if tel_chunks:
-        args += ["--tel-chunks", tel_chunks]
+        args += ["--tel-chunks", row_text(tel_chunks)]
     if static_load:
         args.append("--static-load")
     if stall:
@@ -267,10 +296,10 @@ def track(out, mode, schedule, tel_chunks=CHUNKS_SERVO, current_cap_ma=None,
     production image's `mode` loop (position, velocity or current) driven
     through `schedule`, the items as the tool takes them (`set:FIELD=VALUE`,
     `goal:VALUE@MS`, `hold@MS`, `rest@MS`), a list or one comma-joined
-    string. The watchdog caps, the guard in counts and the dead-man as the
-    tool takes them, None for the tool's default. `deadman_check` proves the
-    image honors the dead-man first; `center` False leaves the shaft where
-    the last item left it. `goal_period_ms` holds the goals of a train of
+    string; `tel_chunks` as `sweep` takes it. The watchdog caps, the guard
+    in counts and the dead-man as the tool takes them, None for the tool's
+    default. `deadman_check` proves the image honors the dead-man first;
+    `center` False leaves the shaft where the last item left it. `goal_period_ms` holds the goals of a train of
     short goals to a grid of that period on the servo's tick; None lets a
     goal go out as soon as the host is ready. A refusal (exit 2) or an
     abort (exit 3) raises."""
@@ -279,7 +308,7 @@ def track(out, mode, schedule, tel_chunks=CHUNKS_SERVO, current_cap_ma=None,
     if not isinstance(schedule, str):
         schedule = ",".join(map(str, schedule))
     args = ["track", "--out", out, "--mode", mode, "--schedule", schedule,
-            "--tel-chunks", tel_chunks]
+            "--tel-chunks", row_text(tel_chunks)]
     for flag, value in (("--current-cap-ma", current_cap_ma), ("--current-cap-ms", current_cap_ms),
                         ("--ntc-max-c", ntc_max_c), ("--guard-lo", guard_lo),
                         ("--guard-hi", guard_hi), ("--deadman-ms", deadman_ms),

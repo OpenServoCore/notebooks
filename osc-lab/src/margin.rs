@@ -28,7 +28,7 @@ use osc_protocol::tel::{Chunk, Chunks};
 use osc_servo_core::kernel::DECIM_MED;
 use osc_servo_core::regions::control::{INJECT_ACCEL_MAX_Q88, INJECT_HALF_PERIODS_MAX};
 
-use crate::instrument::frame::TelFrame;
+use crate::instrument::frame::{TelFrame, span};
 use crate::instrument::regs::{control, telemetry};
 use crate::rig::pump::{self, BurstStats, Lease};
 use crate::rig::servo::{Servo, Wire, guard};
@@ -55,15 +55,15 @@ const REACT_S: f64 = 0.02;
 /// The margin row (protocol sec 5.6): `theta_hat_q16` and `omega_hat_cps`,
 /// then `omega_ref_cps`.
 pub(crate) const ROW: Chunks = Chunks::two(
-    Chunk::new(telemetry::THETA_HAT_Q16.addr, 8),
-    Chunk::new(telemetry::OMEGA_REF_CPS.addr, 4),
+    span(telemetry::THETA_HAT_Q16, telemetry::OMEGA_HAT_CPS),
+    span(telemetry::OMEGA_REF_CPS, telemetry::OMEGA_REF_CPS),
 );
 
 /// The source check's row: `omega_hat_src` with the byte beside it, and
-/// the observer's position and speed.
+/// the observer's position and speed. A chunk starts on an even address.
 pub(crate) const SOURCE_ROW: Chunks = Chunks::two(
-    Chunk::new(telemetry::OMEGA_HAT_SRC.addr, 2),
-    Chunk::new(telemetry::THETA_HAT_Q16.addr, 8),
+    Chunk::new(telemetry::OMEGA_HAT_SRC.addr & !1, 2),
+    span(telemetry::THETA_HAT_Q16, telemetry::OMEGA_HAT_CPS),
 );
 
 /// burst-K.csv's columns, `oscnb.margin.COLUMNS`.
