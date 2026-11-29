@@ -17,7 +17,9 @@ use osc_protocol::tel::{self, Chunks};
 use super::servo::Servo;
 use super::snapshot::{read_bool, read_u16};
 use crate::instrument::burst::{self, ArmSeen, BurstIo, Capture, CaptureCfg, Pre};
-use crate::instrument::frame::{StreamAssembler, TelFrame, TelemetrySnapshot, chunks_text};
+use crate::instrument::frame::{
+    NAMED_ROWS, StreamAssembler, TelFrame, TelemetrySnapshot, chunks_text,
+};
 use crate::instrument::limits::{DEADMAN_TICKS, PermitLease, travel};
 use crate::instrument::regs::{Reg, calib, config, control, telemetry};
 use crate::instrument::units::{self, SenseParams};
@@ -227,10 +229,13 @@ pub(crate) fn check_tel_chunks(chunks: Chunks) -> Result<Chunks> {
     Ok(chunks)
 }
 
-/// Chunks as a user writes them, `addr+len` joined by `,` (`0x236+2`,
-/// `0x236+2,0x242+8`; addresses hex or decimal), checked against the arm
-/// rules.
+/// Chunks as a user writes them, a row's name ([`NAMED_ROWS`]) or
+/// `addr+len` joined by `,` (`0x236+2`, `0x236+2,0x242+8`; addresses hex or
+/// decimal), checked against the arm rules.
 pub(crate) fn parse_tel_chunks(text: &str) -> Result<Chunks> {
+    if let Some((_, row)) = NAMED_ROWS.iter().find(|(name, _)| *name == text.trim()) {
+        return check_tel_chunks(*row);
+    }
     let mut chunks = Chunks::NONE;
     for (n, part) in text.split(',').enumerate() {
         let (addr, len) = part
@@ -695,6 +700,7 @@ mod tests {
 
     #[test]
     fn chunks_parse_as_the_user_writes_them() {
+        assert_eq!(parse_tel_chunks("raw").unwrap(), TEL_RAW);
         assert_eq!(parse_tel_chunks("0x236+2,0x23c+10").unwrap(), TEL_RAW);
         assert_eq!(parse_tel_chunks("0x238+12").unwrap(), TEL_LOAD);
         assert_eq!(parse_tel_chunks("566+12").unwrap(), TEL_REST);

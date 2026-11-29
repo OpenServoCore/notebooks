@@ -143,6 +143,12 @@ def wide_result(path, codes, root=None):
             "sha1": hashlib.sha1(path.read_bytes()).hexdigest()}
 
 
+# the position table's window and its state, page then cmd then points then
+# state as a servo places them, at this fake's own places
+LUT_FIELDS = {"pos_lut_page": (0xdc, 1, "rw", "uint"), "pos_lut_points": (0xde, 64, "rw", "bytes"),
+          "pos_lut_state": (0x11e, 1, "ro", "uint")}
+
+
 class Servo:
     """The constant state a fake servo answers `osc-bus` with: a few CONFIG
     and CALIB fields where its descriptor places them, a byte no field
@@ -155,7 +161,7 @@ class Servo:
     FIELDS = {"model_number": (0x00, 2, "ro", "uint"), "p_kp_q88": (0x40, 2, "rw", "uint"),
               "pos_deadband_counts": (0x42, 2, "rw", "uint"), "drive_polarity": (0x4b, 1, "rw", "bool"),
               "r_q12": (0x80, 2, "rw", "uint"), widecodes.FIELD: (0x91, 16, "rw", "bytes"),
-              "torque_enable": (0xc0, 1, "rw", "bool"), "pos_lut_state": (0xde, 1, "ro", "uint")}
+              "torque_enable": (0xc0, 1, "rw", "bool"), **LUT_FIELDS}
     STORED = {"model_number": 257, "p_kp_q88": 40212, "pos_deadband_counts": 4, "drive_polarity": 1,
               "r_q12": 17100, widecodes.FIELD: bytes([0, 0, 0, 88] + [0] * 12)}
     UNNAMED = 0x7f
@@ -164,7 +170,7 @@ class Servo:
         self.pages = [bytes(2 * postable.PAGE_POINTS)] * postable.PAGES
         self.window = bytes(2 * postable.PAGE_POINTS)
         self.settings, self.refused, self.unsaved = "loaded", "none", False
-        self.table = bytearray(0x100)
+        self.table = bytearray(0x120)
         self.log = []
         self.reboot()
 
@@ -202,12 +208,12 @@ class Servo:
 
     def write(self, addr, data):
         self.log.append(("write", addr, bytes(data)))
-        assert addr == postable.WINDOW_ADDR and data[1] == postable.FETCH, "the fake window only fetches"
+        assert addr == self.FIELDS[postable.WINDOW][0] and data[1] == postable.FETCH, "the fake window only fetches"
         self.window = self.pages[data[0]]
 
     def read(self, addr, n):
         self.log.append(("read", addr, n))
-        if addr == postable.POINTS_ADDR:
+        if addr == self.FIELDS[postable.POINTS][0]:
             return self.window[:n]
         return bytes(self.table[addr:addr + n])
 
@@ -254,8 +260,7 @@ class Bench(Servo):
               widecodes.FIELD: (0x91, 16, "rw", "bytes"),
               "tick_hz": (0xa2, 2, "ro", "uint"), "raw_min": (0xa4, 2, "rw", "uint"),
               "raw_max": (0xa6, 2, "rw", "uint"),
-              "torque_enable": (0xc0, 1, "rw", "bool"), "pos_lut_page": (0xdc, 1, "rw", "uint"),
-              "pos_lut_state": (0xde, 1, "ro", "uint")}
+              "torque_enable": (0xc0, 1, "rw", "bool"), **LUT_FIELDS}
     STORED = {**Servo.STORED, "id": 1, "pos_min_soft_counts": 314, "pos_max_soft_counts": 3560,
               "current_limit_counts": 554, "stall_response": 0, "stall_omega_max_cps": 500, "recip_ke_q": 11817,
               "tick_hz": 20000, "raw_min": 82, "raw_max": 3792}
@@ -322,7 +327,7 @@ class Bench(Servo):
                     self.set(name, lo if name == "pos_min_soft_counts" else hi)
             self.unsaved = True
             return
-        assert addr == postable.WINDOW_ADDR
+        assert addr == self.FIELDS[postable.WINDOW][0]
         page, cmd = data[0], data[1]
         if cmd == postable.STORE:
             self.pages[page] = bytes(data[2:])
@@ -358,7 +363,7 @@ class Bench(Servo):
     def wrote(self):
         """The calls that change the servo, the FETCH of a page left out."""
         return [c for c in self.log if c[0] in ("set", "run")
-                or (c[0] == "write" and not (c[1] == postable.WINDOW_ADDR and c[2][1] == postable.FETCH))]
+                or (c[0] == "write" and not (c[1] == self.FIELDS[postable.WINDOW][0] and c[2][1] == postable.FETCH))]
 
 
 # the scorecard's test limits of motion on the raw pot's count of the pair's stage 3 pot-table result

@@ -48,18 +48,19 @@ impl TelemetrySnapshot {
 // back (the count from LEN). stream_seq restarts at 0 per arm.
 
 /// The chunk covering `first..=last`, table order.
-#[cfg(test)]
-const fn span(first: Reg, last: Reg) -> tel::Chunk {
+pub const fn span(first: Reg, last: Reg) -> tel::Chunk {
     tel::Chunk::new(first.addr, last.addr + last.width as u16 - first.addr)
 }
 
 /// The raw capture, `--tel-chunks`' default: pos, then current_raw,
 /// vmotor_a, vmotor_b, duty and current_trough.
-#[cfg(test)]
 pub const TEL_RAW: Chunks = Chunks::two(
     span(telemetry::POS, telemetry::POS),
     span(telemetry::CURRENT_RAW, telemetry::CURRENT_TROUGH),
 );
+
+/// The rows `--tel-chunks` takes by name.
+pub const NAMED_ROWS: [(&str, Chunks); 1] = [("raw", TEL_RAW)];
 
 /// The row the servo copies for `chunks` out of a core table `set` writes:
 /// core's own layout, not this crate's mirror of it.

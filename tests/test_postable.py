@@ -18,6 +18,8 @@ from oscnb import widecodes as wc
 
 PAIR = "synth__board"
 STOPS = (82, 3792)
+# where the fake servo's descriptor places the window and its points
+AT = {pt.WINDOW: (0x19c, 1, b"\x00"), pt.POINTS: (0x19e, 64, bytes(64))}
 
 
 def table(**points):
@@ -248,7 +250,8 @@ def test_load_refuses_a_hand_edited_table(repo):
         pt.load(PAIR)
 
 
-def test_plan_writes_every_page_then_commits_and_reads_back_and_does_not_save(repo):
+def test_plan_writes_every_page_then_commits_and_reads_back_and_does_not_save(repo, monkeypatch):
+    monkeypatch.setattr(pt.osc, "field", AT.get)
     write_lookup(repo)
     t, _ = pt.build(PAIR, *STOPS)
     text = pt.plan(PAIR)
@@ -395,9 +398,13 @@ class FakeWindow:
         self.log.append(("get", field))
         return self.regs[field]
 
+    def field(self, name):
+        self.log.append(("field", name))
+        return AT.get(name)
+
     def write(self, addr, data):
         self.log.append(("write", data.hex()))
-        assert addr == pt.WINDOW_ADDR
+        assert addr == AT[pt.WINDOW][0]
         page, cmd = data[0], data[1]
         if len(data) > 2:
             self.window = bytes(data[2:])
@@ -414,7 +421,7 @@ class FakeWindow:
 
     def read(self, addr, n):
         self.log.append(("read", addr, n))
-        assert addr == pt.POINTS_ADDR and n == len(self.window)
+        assert addr == AT[pt.POINTS][0] and n == len(self.window)
         return self.window
 
     def writes(self):
@@ -429,7 +436,7 @@ def window(repo, monkeypatch):
     def make(**kw):
         stops = kw.pop("stops", STOPS)
         w = FakeWindow(stops, **kw)
-        for name in ("get", "write", "read"):
+        for name in ("get", "field", "write", "read"):
             monkeypatch.setattr(pt.osc, name, getattr(w, name))
         monkeypatch.setattr(pt.time, "sleep", lambda s: None)
         return w
@@ -443,7 +450,8 @@ def test_install_stores_commits_and_reads_every_page_back(window):
     assert w.regs["pos_lut_state"] == pt.STATES.index("LIVE")
     for p in range(pt.PAGES):
         np.testing.assert_array_equal(np.frombuffer(w.pages[p], "<i2"), t.points[32 * p:32 * (p + 1)])
-    assert [c[1] for c in w.log[:5]] == ["torque_enable", "raw_min", "raw_max", "pos_lut_page",
+    assert w.log[:2] == [("field", pt.WINDOW), ("field", pt.POINTS)]
+    assert [c[1] for c in w.log[2:7]] == ["torque_enable", "raw_min", "raw_max", "pos_lut_page",
                                           "pos_lut_state"]
     assert sum(c[0] == "read" for c in w.log) == pt.PAGES
     # the writes are the plan's, in its order
@@ -496,7 +504,7 @@ def test_install_raises_a_commit_that_does_not_land_live_by_name(window, verdict
 
 def test_an_all_zero_table_is_to_land_identity(window):
     zero = pt.from_points(bytes(2 * pt.INTERVALS), *STOPS)
-    poll = [x for x in pt.install_steps(zero) if not isinstance(x, str) and x.op == "poll"]
+    poll = [x for x in pt.install_steps(zero, AT[pt.WINDOW][0]) if not isinstance(x, str) and x.op == "poll"]
     assert [(x.field, x.want) for x in poll] == [("pos_lut_state", "IDENTITY")]
     w = window(verdict="IDENTITY")
     pt.install_table(zero)
@@ -524,18 +532,35 @@ def test_the_table_reads_back_off_the_servo_with_its_state_by_fetches_alone(wind
     assert state == "LIVE" and w.regs["pos_lut_state"] == pt.STATES.index("LIVE")
     np.testing.assert_array_equal(np.frombuffer(points, "<i2"), t.points)
     fetches = [c for p in range(pt.PAGES)
-               for c in (("write", bytes([p, pt.FETCH]).hex()), ("read", pt.POINTS_ADDR, 64))]
-    assert w.log == [("get", "pos_lut_state"), *fetches]
+               for c in (("write", bytes([p, pt.FETCH]).hex()), ("read", AT[pt.POINTS][0], 64))]
+    assert w.log == [("field", pt.WINDOW), ("field", pt.POINTS), ("get", "pos_lut_state"), *fetches]
     assert pt.fetch(2) == pt.page_bytes(t.points, 2)
+
+
+def test_the_window_is_where_the_servo_places_it_and_refused_where_a_store_cannot_reach_it(monkeypatch):
+    moved = {pt.WINDOW: (0x2c0, 1, b"\x00"), pt.POINTS: (0x2c2, 64, bytes(64))}
+    sent = []
+    monkeypatch.setattr(pt.osc, "field", moved.get)
+    monkeypatch.setattr(pt.osc, "write", lambda addr, data: sent.append((addr, data)))
+    monkeypatch.setattr(pt.osc, "read", lambda addr, n: sent.append((addr, n)) or bytes(n))
+    assert pt.window() == (0x2c0, 0x2c2)
+    pt.fetch(3)
+    assert sent == [(0x2c0, bytes([3, pt.FETCH])), (0x2c2, 64)]
+    monkeypatch.setattr(pt.osc, "field", {pt.WINDOW: moved[pt.WINDOW]}.get)
+    with pytest.raises(pt.settings.Refused, match="names no pos_lut_points"):
+        pt.window()
+    monkeypatch.setattr(pt.osc, "field", {**moved, pt.POINTS: (0x2c4, 64, bytes(64))}.get)
+    with pytest.raises(pt.settings.Refused, match="at 0x2c4, not two bytes behind pos_lut_page at 0x2c0"):
+        pt.window()
 
 
 def test_osc_read_parses_the_hex_dump(monkeypatch):
     dump = "0x019e  00 01 02 03 04 05 06 07 08 09 0a 0b 0c 0d 0e 0f\n0x01ae  10 11\n"
     seen = []
     monkeypatch.setattr(pt.osc, "run", lambda *a, **kw: seen.append(a) or dump)
-    assert pt.osc.read(pt.POINTS_ADDR, 18) == bytes(range(18))
+    assert pt.osc.read(0x19e, 18) == bytes(range(18))
     assert seen == [("read", "0x19e", 18)]
     with pytest.raises(RuntimeError, match="unexpected output"):
-        pt.osc.read(pt.POINTS_ADDR, 64)
-    pt.osc.write(pt.WINDOW_ADDR, bytes([0, pt.COMMIT]))
+        pt.osc.read(0x19e, 64)
+    pt.osc.write(0x19c, bytes([0, pt.COMMIT]))
     assert seen[-1] == ("write", "0x19c", "0003")

@@ -316,11 +316,11 @@ pub struct Args {
     /// in].
     #[arg(long)]
     guard_hi: Option<u16>,
-    /// TEL row: table chunks as addr+len, at most two, comma-joined (hex
-    /// ok). Default = the raw six: pos, raw current, vmotor_a, vmotor_b,
-    /// applied duty, trough - measurements only, kernel conclusions (vdiff,
-    /// vbus, the held current) stay out of raw captures.
-    #[arg(long, default_value = "0x236+2,0x23c+10")]
+    /// TEL row: `raw`, or table chunks as addr+len, at most two,
+    /// comma-joined (hex ok). `raw` is the raw six: pos, raw current,
+    /// vmotor_a, vmotor_b, applied duty, trough - measurements only, kernel
+    /// conclusions (vdiff, vbus, the held current) stay out of raw captures.
+    #[arg(long, default_value = "raw")]
     tel_chunks: String,
     /// Attempts per rung before the sweep gives up. A rung is captured as one
     /// burst, so a dropped frame anywhere in it corrupts that rung alone -

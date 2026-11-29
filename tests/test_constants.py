@@ -43,6 +43,7 @@ PAIR = "synth__board"
 SLOTS = bytes([0, 0, 0, 88] + [0] * 12)
 NO_POINTS = hashlib.sha1(bytes(512)).hexdigest()
 PAGE_3 = b"\x01" + bytes(63)
+WINDOW_AT = synth.LUT_FIELDS[postable.WINDOW][0]
 ADOPTED = {"class": "none", "origin": "servo-state"}
 
 
@@ -56,7 +57,7 @@ class Servo(synth.Servo):
               "drive_polarity": (0x4b, 1, "rw", "bool"), "stall_omega_max_cps": (0x50, 2, "rw", "uint"),
               "r_q12": (0x80, 2, "rw", "uint"), "recip_ke_q": (0x82, 2, "rw", "uint"),
               wc.FIELD: (0x91, 16, "rw", "bytes"), "tick_hz": (0xa2, 2, "ro", "uint"),
-              "torque_enable": (0xc0, 1, "rw", "bool"), "pos_lut_state": (0xde, 1, "ro", "uint")}
+              "torque_enable": (0xc0, 1, "rw", "bool"), **synth.LUT_FIELDS}
     STORED = {**synth.Servo.STORED, "id": 1, "pos_max_soft_counts": 3560, "current_limit_counts": 554,
               "stall_omega_max_cps": 500, "recip_ke_q": 11817, "tick_hz": 20000}
 
@@ -254,7 +255,7 @@ def test_adopt_writes_a_pairs_first_set_only(adopted, tmp_path):
 
 
 def test_a_servo_whose_descriptor_names_no_slots_has_none_in_its_set(servo, monkeypatch, tmp_path):
-    monkeypatch.setattr(sc.osc, "field", lambda name: None)
+    monkeypatch.setattr(sc.osc, "field", lambda name: None if name == wc.FIELD else servo.field(name))
     doc, path = cn.adopt(PAIR, record(tmp_path), root=tmp_path)
     assert doc["wide_codes"] is None and cn.load(path) == doc
     assert cn.described(doc)[2] == "wide-code slots: none"
@@ -376,10 +377,10 @@ def test_check_is_clean_on_the_adopted_servo(adopted, servo, capsys):
     ]
     servo.log.clear()
     assert cn.check(doc) == []
-    # it reads only: the state's own 21 calls, every write a FETCH of a table page into the window
-    assert len(servo.log) == 21
+    # it reads only: the state's own 23 calls, every write a FETCH of a table page into the window
+    assert len(servo.log) == 23
     assert all(c[0] in ("dump", "read", "get", "field", "status")
-               or (c[0] == "write" and c[1:] == (postable.WINDOW_ADDR, bytes([c[2][0], postable.FETCH])))
+               or (c[0] == "write" and c[1:] == (WINDOW_AT, bytes([c[2][0], postable.FETCH])))
                for c in servo.log)
 
 
@@ -422,7 +423,7 @@ def test_check_names_what_the_servo_holds_outside_the_set(adopted, servo, monkey
         "in no set (the bus front): id = 1",
     ]
     # a servo whose descriptor names no slots against a set that holds them
-    monkeypatch.setattr(sc.osc, "field", lambda name: None)
+    monkeypatch.setattr(sc.osc, "field", lambda name: None if name == wc.FIELD else servo.field(name))
     assert cn.differences(doc, sc.servo_state()) == [
         f"wide-code slots: servo names none, set {SLOTS.hex(' ')} [none]"]
 
@@ -566,9 +567,9 @@ def test_install_from_blank_equals_the_set(target, bench, tmp_path, capsys):
     assert changed[1:3] == [("set", "raw_min", "90"), ("set", "raw_max", "3780")]
     # the table by postable's own steps: 8 STOREs, the COMMIT, and every page fetched back
     stores = [postable.page_bytes(POINTS, p) for p in range(postable.PAGES)]
-    assert changed[3:12] == [*(("write", postable.WINDOW_ADDR, bytes([p, postable.STORE]) + stores[p])
+    assert changed[3:12] == [*(("write", WINDOW_AT, bytes([p, postable.STORE]) + stores[p])
                               for p in range(postable.PAGES)),
-                             ("write", postable.WINDOW_ADDR, bytes([0, postable.COMMIT]))]
+                             ("write", WINDOW_AT, bytes([0, postable.COMMIT]))]
     assert changed[12:] == [soft_write(3600, 3700), ("set", "p_kp_q88", "5026"),
                             ("set", "current_limit_counts", "500"), ("set", "stall_response", "Yield"),
                             ("set", "r_q12", "16000")]
@@ -590,7 +591,7 @@ def test_install_from_blank_equals_the_set(target, bench, tmp_path, capsys):
 def test_install_on_an_equal_servo_writes_nothing(stored, bench, tmp_path):
     assert cn.install(stored, root=tmp_path) == [] and bench.wrote() == []
     # it reads the torque and the state, and no more
-    assert bench.log[0] == ("get", "torque_enable") and len(bench.log) == 22
+    assert bench.log[0] == ("get", "torque_enable") and len(bench.log) == 24
     # a set that differs in two fields is two writes and the read-back
     two = deviated(stored, p_kp_q88=4000, r_q12=15000)
     assert cn.install(two, root=tmp_path) == ["p_kp_q88", "r_q12"]
@@ -744,7 +745,7 @@ def test_the_state_is_read_back_whole_after_the_last_write(stored, bench, tmp_pa
     # every write, then the state whole, and nothing after it: no SAVE, the servo reads unsaved
     assert kinds.index("dump", kinds.index("set")) > max(i for i, k in enumerate(kinds) if k == "set")
     back = max(i for i, k in enumerate(kinds) if k == "dump")
-    assert kinds[back + 21:] == [] and "save" not in kinds
+    assert kinds[back + 23:] == [] and "save" not in kinds
     assert bench.unsaved
     # a write that lands and reads back, while the state whole is not the set: a reboot
     bench.reboot()
@@ -803,9 +804,9 @@ def test_install_returns_a_live_table_to_the_identity(target, bench, tmp_path, c
     # all-zero points against the set's stops, stored a page at a time and committed, each page read back
     assert cn.install(identity(target), root=tmp_path) == ["position table"]
     zero = bytes(2 * postable.PAGE_POINTS)
-    assert bench.wrote() == [*(("write", postable.WINDOW_ADDR, bytes([p, postable.STORE]) + zero)
+    assert bench.wrote() == [*(("write", WINDOW_AT, bytes([p, postable.STORE]) + zero)
                                for p in range(postable.PAGES)),
-                             ("write", postable.WINDOW_ADDR, bytes([0, postable.COMMIT]))]
+                             ("write", WINDOW_AT, bytes([0, postable.COMMIT]))]
     assert capsys.readouterr().out.splitlines()[0] == "position table: LIVE -> IDENTITY, 8 pages read back"
     state = sc.servo_state()
     assert state["pos_table"]["state"] == "IDENTITY" and state["pos_table"]["points_sha1"] == NO_POINTS
@@ -822,7 +823,7 @@ def test_a_servo_that_lands_an_all_zero_table_live_is_refused_as_that(target, be
                             "an all-zero table LIVE, and only a boot returns its table to IDENTITY; rebooted: the "
                             "servo is back on its saved state")
     # nothing is read back past the COMMIT: the reboot is the next thing the servo is told
-    assert bench.wrote()[-2:] == [("write", postable.WINDOW_ADDR, bytes([0, postable.COMMIT])), ("run", "reboot")]
+    assert bench.wrote()[-2:] == [("write", WINDOW_AT, bytes([0, postable.COMMIT])), ("run", "reboot")]
 
 
 def test_a_table_fitted_on_other_slots_is_refused(target, bench, tmp_path, capsys):

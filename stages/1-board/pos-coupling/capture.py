@@ -46,7 +46,7 @@ POS_BAND = (1500, 1800)     # the divider's 1640 at rest, with room for 1 % part
 # pos, then vbus_raw, ntc_raw, current_raw, vmotor_a, vmotor_b, 12 B. The duty
 # and the trough stay out: the segment names the duty, and the trough reads
 # nothing at the crest's node.
-ROW = "0x236+12"
+ROW = (("pos", "vmotor_b"),)
 
 if "vref" in sys.argv[1:]:
     sys.exit("vref: the servo reads vref_raw once at boot and no TEL row carries it")
@@ -60,6 +60,7 @@ if not POS_BAND[0] <= pos <= POS_BAND[1]:
     bench.power_down()
     raise SystemExit(f"pos reads {pos}, not the divider's {POS_BAND[0]} to {POS_BAND[1]}")
 print(f"pos reads {pos} at rest")
+row = osc.row(ROW)
 with open(out / "sweeps.csv", "w", newline="") as f, osc.Limit(laps.LIMIT_COUNTS):
     w = csv.writer(f, lineterminator="\n")
     w.writerow(["k", "volts_set", "dps_read", "vsys_read", "decay", "repeat", "row", "t_start", "t_end", "folder"])
@@ -72,8 +73,8 @@ with open(out / "sweeps.csv", "w", newline="") as f, osc.Limit(laps.LIMIT_COUNTS
                 folder = f"sweeps/{k}"
                 t0 = time.time()
                 osc.sweep(out / folder, DUTIES, window_ms=WINDOW_MS, baseline_ms=1000, rest_ms=500,
-                          dirs="both", decay=decay, tel_chunks=ROW)
-                w.writerow([k, v, f"{dps_read:.3f}", f"{vsys:.3f}", decay, r, ROW, f"{t0:.3f}", f"{time.time():.3f}", folder])
+                          dirs="both", decay=decay, tel_chunks=row)
+                w.writerow([k, v, f"{dps_read:.3f}", f"{vsys:.3f}", decay, r, row, f"{t0:.3f}", f"{time.time():.3f}", folder])
                 f.flush()
                 k += 1
 bench.power_down()

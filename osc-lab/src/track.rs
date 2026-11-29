@@ -222,15 +222,16 @@ pub struct Args {
     /// the end.
     #[arg(long, value_delimiter = ',', value_parser = parse_item, required = true)]
     schedule: Vec<Item>,
-    /// TEL row: table chunks as addr+len, at most two, comma-joined (hex
-    /// ok). Default = the raw six: pos, raw current, vmotor_a, vmotor_b,
-    /// applied duty, trough. track.csv keeps its fixed columns, empty where
-    /// the row lacks the field (vbus is vbus_counts, current i_tick_counts,
-    /// duty_counts duty_ticks, vdiff vdiff_counts), then appends one column
-    /// for every other field the chunks carry whole, named and decoded by
-    /// the servo's descriptor, in table order: 0x236+2,0x260+10 appends
-    /// tau_d_counts, i_lim_counts, t_winding_cc, omega_bemf_cps.
-    #[arg(long, default_value = "0x236+2,0x23c+10")]
+    /// TEL row: `raw`, or table chunks as addr+len, at most two,
+    /// comma-joined (hex ok). `raw` is the raw six: pos, raw current,
+    /// vmotor_a, vmotor_b, applied duty, trough. track.csv keeps its fixed
+    /// columns, empty where the row lacks the field (vbus is vbus_counts,
+    /// current i_tick_counts, duty_counts duty_ticks, vdiff vdiff_counts),
+    /// then appends one column for every other field the chunks carry
+    /// whole, named and decoded by the servo's descriptor, in table order:
+    /// 0x236+2,0x260+10 appends tau_d_counts, i_lim_counts, t_winding_cc,
+    /// omega_bemf_cps.
+    #[arg(long, default_value = "raw")]
     tel_chunks: String,
     #[command(flatten)]
     pub(crate) guarded: Guarded,
