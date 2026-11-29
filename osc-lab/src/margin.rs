@@ -1463,8 +1463,8 @@ mod tests {
                 .iter()
                 .rposition(|w| w.0 == control::GOAL_POSITION)
                 .unwrap();
+            assert_eq!(r.writes[goal - 1], (control::MODE, 3));
             assert_eq!(r.writes[goal], (control::GOAL_POSITION, start));
-            assert_eq!(r.writes[goal + 1], (control::MODE, 3));
             assert_eq!(
                 r.writes[at..at + 6],
                 [

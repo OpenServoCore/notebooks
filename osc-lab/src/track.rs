@@ -1618,7 +1618,8 @@ fn run_item<S: Servo>(
 }
 
 /// The Position move to `at`, at the velocity limit in force, the goal
-/// ahead of the mode change when the run's mode is another, held until the
+/// after the mode change when the run's mode is another (a mode change puts
+/// the goals at rest, protocol sec 5.7), held until the
 /// shaft reads within the deadband plus [`CENTER_TOL`] of it for
 /// [`CENTER_STILL`] polls or [`CENTER_POLLS`] run out: Ok(pos) there, Err(pos)
 /// where the bound left it, every poll judged.
@@ -1628,10 +1629,10 @@ pub(crate) fn go_to<S: Servo>(
     lease: &mut Lease,
     at: i32,
 ) -> Result<Result<i32, i32>> {
-    s.write(control::GOAL_POSITION, at)?;
     if cfg.mode != Mode::Position {
         s.write(control::MODE, Mode::Position.value())?;
     }
+    s.write(control::GOAL_POSITION, at)?;
     let tol = cfg.deadband as i32 + CENTER_TOL;
     let mut still = 0;
     let mut pos = at;
@@ -3619,8 +3620,8 @@ mod tests {
         assert_eq!(reg_at(&mut r, control::TORQUE_ENABLE) & 0xff, 0);
     }
 
-    /// The default end moves to the middle in Position mode, the goal ahead
-    /// of the mode change, then torque off; `--no-center` writes no goal.
+    /// The default end moves to the middle in Position mode, the goal after
+    /// the mode change, then torque off; `--no-center` writes no goal.
     #[test]
     fn the_end_centers_unless_asked_not_to() {
         let mut r = rig_at(2029, 0);
@@ -3631,13 +3632,13 @@ mod tests {
             .iter()
             .position(|w| *w == (control::GOAL_POSITION, 2029))
             .unwrap();
-        assert_eq!(r.writes[k + 1], (control::MODE, 3));
+        assert_eq!(r.writes[k - 1], (control::MODE, 3));
         let off = r
             .writes
             .iter()
             .position(|w| *w == (control::TORQUE_ENABLE, 0))
             .unwrap();
-        assert!(off > k + 1);
+        assert!(off > k);
 
         let mut r = rig_at(2029, 0);
         let mut c = cfg(
