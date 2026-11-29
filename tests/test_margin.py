@@ -13,6 +13,7 @@ import pytest
 from scipy.optimize import brentq
 
 from oscnb import margin as mg
+from oscnb import osc
 
 T = 1 / mg.PERIOD_HZ
 POLE = np.exp(-T / 0.002)       # the plant, unity gain at DC from current counts to c/s
@@ -201,6 +202,19 @@ def test_a_sweep_reads_the_same_from_its_folder(tmp_path):
         rows.to_csv(tmp_path / f"burst-{k}.csv", index=False)
         (tmp_path / f"burst-{k}.json").write_text(pd.Series(facts).to_json())
     a, b = mg.read(bursts), mg.read(mg.load(tmp_path))
+    for loop in mg.LOOPS:
+        assert [p["L"] for p in a[loop]["points"]] == [p["L"] for p in b[loop]["points"]]
+
+
+def test_a_sweep_whose_speeds_carry_the_tables_later_names_reads_the_same(tmp_path):
+    bursts = [burst(n, CRUISE, d) for n in (4, 20) for d in (1, -1)]
+    for k, (rows, facts) in enumerate(bursts):
+        later = rows.rename(columns={old: new for new, old in osc.EARLIER.items()})
+        later.to_csv(tmp_path / f"burst-{k}.csv", index=False)
+        (tmp_path / f"burst-{k}.json").write_text(pd.Series(facts).to_json())
+    later = mg.load(tmp_path)
+    assert all(list(rows.columns) == list(mg.COLUMNS) for rows, _ in later)
+    a, b = mg.read(bursts), mg.read(later)
     for loop in mg.LOOPS:
         assert [p["L"] for p in a[loop]["points"]] == [p["L"] for p in b[loop]["points"]]
 

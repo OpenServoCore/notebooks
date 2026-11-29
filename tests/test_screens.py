@@ -38,6 +38,12 @@ def test_the_still_speed_is_the_largest_speed_of_the_holds_either_way():
     assert screens.still_speed_cps(rows, holds=[1]) == 900.0
 
 
+
+def test_the_still_speed_reads_the_speed_under_the_tables_later_name():
+    quiet = [0.0] * OPENING
+    rows = loop_rows({0: quiet + [3.0, -40.5, 12.0]})
+    assert screens.still_speed_cps(rows.rename(columns={"omega_hat_cps": "omega_hat_q16"}), holds=[0]) == 40.5
+
 def test_the_first_10_ms_of_each_hold_are_not_read():
     # a burst start's spike of 180 count/s in a hold's first MEDIUM period, then 60 count/s at most
     assert screens.STILL_SKIP_TICKS == 200

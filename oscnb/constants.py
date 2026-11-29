@@ -253,7 +253,8 @@ STAMP = "plant_stamp"
 # bytes are the same. A set written before holds the old name and loads
 # as it was written, under the new name's protection; a build, an adopt
 # and a restore take the old name as the new.
-RENAMED = {"i_cont_counts": "yield_current_counts"}
+RENAMED = {"i_cont_counts": "yield_current_counts", "recip_ke_q": "recip_ke_q610", "ke_vpc_q": "ke_vpc_q412",
+           "stall_tau_trip_counts": "collision_trip_counts"}
 
 # The fields whose change is a change of what protects the motor, the
 # train and the rail, by the descriptor's names, each with the way its
@@ -263,7 +264,7 @@ RENAMED = {"i_cont_counts": "yield_current_counts"}
 # slow.rs and fast.rs, estimator/thermal.rs).
 LOOSER = {
     # the cap of the current band; the collision trip over the disturbance torque
-    "current_limit_counts": "up", "stall_tau_trip_counts": "up",
+    "current_limit_counts": "up", "collision_trip_counts": "up",
     # the press arms over the yield current and folds to it, and 0 reads as the cap; it lets go under the release
     "yield_current_counts": "judged", "stall_release_counts": "up",
     # fold or fault, neither the tighter one; the time a press takes; the speed a press is stalled under
@@ -326,8 +327,8 @@ GROUPS = {
 PER_COUNT = frozenset((
     "pos_min_soft_counts", "pos_max_soft_counts", "v_kp_q88", "v_ki_q412", "j_ff_q88", "speed_ceiling_cps",
     "velocity_limit_cps",
-    "accel_limit_q88", "stall_omega_max_cps", "pos_error_counts", "l3_q88", "recip_ke_q", "b_i_q313",
-    "fric_fv_q016", "ke_vpc_q", "brush_cps",
+    "accel_limit_q88", "stall_omega_max_cps", "pos_error_counts", "l3_q88", "recip_ke_q610", "b_i_q313",
+    "fric_fv_q016", "ke_vpc_q412", "brush_cps",
 ))
 
 ORIGIN = "servo-state"      # the origin a value adopted from a record of the servo's state names
@@ -385,6 +386,16 @@ def protection_of(name):
     field. LOOSER and RETIRED are the source; the file repeats it to be
     read."""
     return {"looser": way(name)} if name in PROTECTION else None
+
+
+def renamed(doc):
+    """`doc` with its fields under the descriptor's names now (RENAMED)
+    and its hashes those of that content: the set as a build writes it
+    today. A set that names no old field is returned as it is."""
+    if not any(n in RENAMED for n in doc["fields"]):
+        return doc
+    out = {**doc, "fields": {RENAMED.get(n, n): e for n, e in doc["fields"].items()}}
+    return {**out, "hash": hashes(out)}
 
 
 def hashes(doc):
@@ -783,7 +794,7 @@ class Context:
             self.file("deviation", in_repo(deviation, self.root))
             self.policies = {**self.policies, **dev.get("policy", {})}
             self.pins = {**self.pins, **dev.get("pins", {})}
-            self.released = tuple(dev.get("release", ()))
+            self.released = tuple(RENAMED.get(n, n) for n in dev.get("release", ()))
             free = [n for n in self.released if n not in self.policies.get("hold", {})]
             if free:
                 raise ValueError(f"{sc.shown(deviation)}: {', '.join(free)} is not held: a deviation releases a "
@@ -792,6 +803,7 @@ class Context:
             raise ValueError(f"the policy states {RETIRED_CW_STOP}, which no rule reads: 0 deg is the servo's center "
                              f"of travel; to move it, state {CENTER_OFFSET}, the degrees counterclockwise of the "
                              "center")
+        self.pins = {RENAMED.get(n, n): pin for n, pin in self.pins.items()}
         loose = [n for n, pin in self.pins.items() if not all(k in pin for k in ("value", "why", "rung"))]
         if loose:
             raise ValueError(f"the pins of {pair}: {', '.join(loose)} lacks its value, its why or its rung")
@@ -1082,7 +1094,7 @@ for _way, _source in RESISTANCES.items():
          mirrors="core estimator/bemf.rs close_half, the resistance of its subtract")(resistance(*_source))
 
 
-@rule("recip_ke_q", "recip_ke.ladder", kind="u16", unit="(count/s)/vcount", q=10, pos_unit=+1,
+@rule("recip_ke_q610", "recip_ke.ladder", kind="u16", unit="(count/s)/vcount", q=10, pos_unit=+1,
       mirrors="core estimator/bemf.rs close_half")
 def recip_ke(c):
     return 1 / ke_vcounts(c)
@@ -1110,7 +1122,7 @@ def fric_fv(c):
     return c.q(CRUISE, "viscous_ma_s_per_rad") * 1e-3 * shunt_counts_per_a(c) / counts_per_motor_rad(c)
 
 
-@rule("ke_vpc_q", "ke_vpc.ladder", kind="u16", unit="vcounts/(count/s)", q=12, pos_unit=-1,
+@rule("ke_vpc_q412", "ke_vpc.ladder", kind="u16", unit="vcounts/(count/s)", q=12, pos_unit=-1,
       mirrors="core kernel/phases/loops/current.rs u_ff_vc")
 def ke_vpc(c):
     return ke_vcounts(c)
@@ -1765,7 +1777,7 @@ rule("oc_trip_counts", "oc_trip.policy", kind="u16", unit="ccounts", cls="policy
 # stall at once. The policy states it off, which is the field's largest
 # value, one no estimate passes (core regions/config.rs
 # STALL_TAU_TRIP_OFF). A level in counts has no rule yet.
-@rule("stall_tau_trip_counts", "stall_tau_trip.policy", kind="u16", unit="ccounts", cls="policy",
+@rule("collision_trip_counts", "stall_tau_trip.policy", kind="u16", unit="ccounts", cls="policy",
       mirrors="core kernel/phases/loops/limits.rs fold")
 def stall_tau_trip(c):
     if c.policy("collision_trip") != "off":
@@ -2658,7 +2670,7 @@ def derive(base, deviation, root=results.ROOT, registry=None):
         raise ValueError(f"the set already holds the deviation {base['deviation']['file']}: a rung runs on a set "
                          f"or on a set with one deviation")
     dev = deviation_of(deviation)
-    moves = [*dev.get("pins", {}), *dev.get("release", [])]
+    moves = [RENAMED.get(n, n) for n in (*dev.get("pins", {}), *dev.get("release", []))]
     named = [n for n in moves if n in PROTECTION]
     if named and (len(named) < len(moves) or dev.get("policy")):
         raise ValueError(f"{where}: a deviation that moves a protection field ({', '.join(named)}) may move "
@@ -2668,25 +2680,26 @@ def derive(base, deviation, root=results.ROOT, registry=None):
         raise ValueError(f"{where}: a deviation moves the protection fields of one step, and these are of "
                          f"{len(steps)}: {', '.join(steps)}")
     plain, _ = build(base["pair"], base, named, root, registry)
-    if plain["hash"] != base["hash"] or plain.get("scale") != base.get("scale"):
+    was = renamed(base)
+    if plain["hash"] != was["hash"] or plain.get("scale") != was.get("scale"):
         raise ValueError("the set is not what a build of its inputs gives now ("
-                         + "; ".join(changes(base, plain)[:-1]) + "): `build` it first, a deviation is one change")
+                         + "; ".join(changes(was, plain)[:-1]) + "): `build` it first, a deviation is one change")
     doc, notes = build(base["pair"], base, named, root, registry, deviation)
-    released = [n for n in named if n in dev.get("release", [])]
+    released = [n for n in named if n in (RENAMED.get(r, r) for r in dev.get("release", []))]
     left = [n for n in (group_of(released[0])[1] if released else ())
             if "held" in doc["fields"].get(n, {}) and "would_be" in doc["fields"][n]]
     if left:
         raise ValueError(f"{where}: the holds of the {steps[0]} are released together, and {', '.join(left)} "
                          f"would stay held")
-    fields = {n: [base["fields"].get(n, {}).get("value"), e["value"]] for n, e in doc["fields"].items()
-              if n not in base["fields"] or base["fields"][n]["value"] != e["value"]}
-    if not fields or doc.get("scale") != base.get("scale") \
-            or any(hashed(doc)[0][k] != hashed(base)[0][k] for k in ("wide_codes", "pos_table")):
+    fields = {n: [was["fields"].get(n, {}).get("value"), e["value"]] for n, e in doc["fields"].items()
+              if n not in was["fields"] or was["fields"][n]["value"] != e["value"]}
+    if not fields or doc.get("scale") != was.get("scale") \
+            or any(hashed(doc)[0][k] != hashed(was)[0][k] for k in ("wide_codes", "pos_table")):
         raise ValueError(f"{where}: the deviation moves no field of the set" if not fields
                          else f"{where}: a deviation moves fields, not the slots, the table or the scale")
     doc["deviation"] = {"file": in_repo(deviation, root).as_posix(), "sha1": sc.file_sha1(deviation),
                         "fields": fields}
-    return doc, [*notes, *winding_step(doc, {n: e["value"] for n, e in base["fields"].items()})]
+    return doc, [*notes, *winding_step(doc, {n: e["value"] for n, e in was["fields"].items()})]
 
 
 # --- status ---

@@ -256,13 +256,13 @@ class Bench(Servo):
               "p_kp_q88": (0x40, 2, "rw", "uint"), "pos_deadband_counts": (0x42, 2, "rw", "uint"),
               "current_limit_counts": (0x48, 2, "rw", "uint"), "stall_response": (0x4a, 1, "rw", "enum"),
               "drive_polarity": (0x4b, 1, "rw", "bool"), "stall_omega_max_cps": (0x50, 2, "rw", "uint"),
-              "r_q12": (0x80, 2, "rw", "uint"), "recip_ke_q": (0x82, 2, "rw", "uint"),
+              "r_q12": (0x80, 2, "rw", "uint"), "recip_ke_q610": (0x82, 2, "rw", "uint"),
               widecodes.FIELD: (0x91, 16, "rw", "bytes"),
               "tick_hz": (0xa2, 2, "ro", "uint"), "raw_min": (0xa4, 2, "rw", "uint"),
               "raw_max": (0xa6, 2, "rw", "uint"),
               "torque_enable": (0xc0, 1, "rw", "bool"), **LUT_FIELDS}
     STORED = {**Servo.STORED, "id": 1, "pos_min_soft_counts": 314, "pos_max_soft_counts": 3560,
-              "current_limit_counts": 554, "stall_response": 0, "stall_omega_max_cps": 500, "recip_ke_q": 11817,
+              "current_limit_counts": 554, "stall_response": 0, "stall_omega_max_cps": 500, "recip_ke_q610": 11817,
               "tick_hz": 20000, "raw_min": 82, "raw_max": 3792}
     VARIANTS = ("Fault", "Yield")
 

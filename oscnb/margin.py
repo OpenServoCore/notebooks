@@ -12,7 +12,9 @@ a pair of files in it, numbered from 0 in capture order:
 - `burst-K.csv`, one row a TEL row: `tick` (the row's `sample_tick`, low
   16 bits), then the TELEMETRY fields `theta_hat_q16` (cQ16) and
   `omega_hat_cps` and the TELEMETRY-EXT field `omega_ref_cps` (both raw
-  csQ16), as the row carries them (protocol sec 5.6). A row is a FAST
+  csQ16; under the table's later names `omega_hat_q16` and
+  `bench_omega_ref_q16` in a later capture), as the row carries them
+  (protocol sec 5.6). A row is a FAST
   tick and the three hold one medium period's values for PERIOD_TICKS
   rows.
 - `burst-K.json`, the burst's facts: the CONTROL fields
@@ -90,6 +92,8 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
+from . import osc
 
 TICK_HZ = 20_000
 PERIOD_TICKS = 10           # FAST ticks a medium period
@@ -401,7 +405,11 @@ def load(folder):
         missing = [f for f in FACTS if f not in facts]
         if missing:
             raise ValueError(f"{p.with_suffix('.json').name} lacks {', '.join(missing)}")
-        out.append((pd.read_csv(p, usecols=list(COLUMNS)), facts))
+        rows = pd.read_csv(p, usecols=lambda c: c in COLUMNS or c in osc.EARLIER).rename(columns=osc.EARLIER)
+        lacks = [c for c in COLUMNS if c not in rows]
+        if lacks:
+            raise ValueError(f"{p.name} lacks {', '.join(lacks)}")
+        out.append((rows[list(COLUMNS)], facts))
     return out
 
 

@@ -64,6 +64,8 @@ pot holes come from its analysis of a run on the Default policy.
 
 import numpy as np
 
+from . import osc
+
 DECIM_MED = 10          # FAST ticks a MEDIUM period, which the RAIL phase runs once in
 Q16 = 1 << 16           # the raw csQ16 of omega_hat_cps over count/s
 SCREEN_RUN = 4          # the steps in a row the statistic of record reads
@@ -75,8 +77,10 @@ STILL_SKIP_TICKS = STILL_SKIP_MS * FAST_HZ // 1000
 def still_speed_cps(rows, holds):
     """The largest |omega_hat| over the rows of segments `holds`, count/s,
     each hold read from STILL_SKIP_TICKS past its first row: `rows` a
-    frame with `seg`, `tick` and `omega_hat_cps` (raw csQ16). Refused
-    where no row read carries a speed."""
+    frame with `seg`, `tick` and `omega_hat_cps` (raw csQ16), the speed
+    under its later name `omega_hat_q16` alike. Refused where no row read
+    carries a speed."""
+    rows = rows.rename(columns=osc.EARLIER)
     held = rows.loc[rows["seg"].isin(list(holds))]
     # the ticks of each row since the first row of its hold
     since = held["tick"] - held.groupby("seg")["tick"].transform("min")
