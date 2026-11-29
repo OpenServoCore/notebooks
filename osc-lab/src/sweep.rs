@@ -858,9 +858,9 @@ pub(crate) fn servo_meta<P: Pipe>(
     let plant = Snapshot::read(c, id, &d)?.json();
     let sense = serde_json::json!({
         "shunt_r_mohm": read_u16(c, id, calib::SHUNT_R_MOHM)?,
-        "gain_milli": read_u16(c, id, calib::GAIN_MILLI)?,
-        "vmotor_div_top": read_u16(c, id, calib::VMOTOR_DIV_TOP)?,
-        "vmotor_div_bot": read_u16(c, id, calib::VMOTOR_DIV_BOT)?,
+        "gain_milli": read_u16(c, id, calib::SHUNT_GAIN_MILLI)?,
+        "vmotor_div_top": read_u16(c, id, calib::VMOTOR_DIV_TOP_OHM)?,
+        "vmotor_div_bot": read_u16(c, id, calib::VMOTOR_DIV_BOT_OHM)?,
         "vdd_mv": read_u16(c, id, calib::VDD_MV)?,
     });
     let mut m = serde_json::Map::new();
@@ -1587,7 +1587,7 @@ mod tests {
             park: true,
             guard: (0, 4095),
             stops: None,
-            tel_chunks: Chunks::one(0x238, 12),
+            tel_chunks: Chunks::one(0x060, 12),
             rung_tries: 3,
         }
     }
@@ -1865,7 +1865,7 @@ mod tests {
         }
         let zb = w.iter().copied().filter(|w| w.0 == zero_brake).collect();
 
-        let arm = crate::rig::testkit::Sent::Write(control::CHUNK0_ADDR.addr);
+        let arm = crate::rig::testkit::Sent::Write(control::TEL_CHUNK0_ADDR.addr);
         let sent = rig.sent();
         let arms: Vec<usize> = (0..sent.len()).filter(|&k| sent[k] == arm).collect();
         assert_eq!(arms.len(), 3, "one arm a capture");
@@ -2118,15 +2118,40 @@ mod tests {
         out
     }
 
-    /// The board block's keys: `board` and every control table field in
-    /// CALIB's board facts span, by name.
+    /// The board block's keys: `board` and every board fact protocol sec
+    /// 5.5 lists, by name, each inside the one read of [`calib::BOARD`].
     fn board_keys() -> Vec<String> {
-        let span = calib::BOARD.addr..calib::BOARD.addr + calib::BOARD.width as u16;
-        let fields = osc_servo_core::regions::ControlTable::FIELDS
-            .iter()
-            .filter(|f| span.contains(&f.addr))
-            .map(|f| format!("board.{}", f.name));
-        std::iter::once("board".to_string()).chain(fields).collect()
+        const FACTS: [&str; 15] = [
+            "ntc_site",
+            "bridge_min_ticks",
+            "i_settle_start_ticks",
+            "i_settle_q15",
+            "oc_trip_ma",
+            "oc_trip_us",
+            "rail_source_mohm",
+            "window_scale_q15",
+            "terminal_offset_q4",
+            "brake_loop_mohm",
+            "crest_sample_ticks",
+            "shunt_on_lag_q4",
+            "tap_on_lag_q4",
+            "off_lag_q4",
+            "shunt_settle_q4",
+        ];
+        let span = calib::BOARD.addr..=calib::BOARD.addr + calib::BOARD.width as u16;
+        for name in FACTS {
+            let f = osc_servo_core::regions::ControlTable::FIELDS
+                .iter()
+                .find(|f| f.name == name)
+                .unwrap_or_else(|| panic!("{name}"));
+            assert!(
+                span.contains(&f.addr) && span.contains(&(f.addr + f.width)),
+                "{name}"
+            );
+        }
+        std::iter::once("board".to_string())
+            .chain(FACTS.map(|n| format!("board.{n}")))
+            .collect()
     }
 
     /// The meta a sweep writes on the in-process servo stack carries every
@@ -2179,7 +2204,7 @@ mod tests {
         assert_eq!(m["plant"]["lut_state"], "IDENTITY");
         assert_eq!(
             m["tel_chunks"],
-            serde_json::json!([[0x236, 2], [0x23c, 10]])
+            serde_json::json!([[0x05e, 2], [0x064, 10]])
         );
     }
 
@@ -2217,7 +2242,7 @@ mod tests {
             })
         );
         rig.c.pipe_mut().sim_mut().servo_table_mut(0, |t| {
-            t.calib.board.terminal_offset_q4 = -38;
+            t.calib.characterization.terminal_offset_q4 = -38;
         });
         let m = servo_meta(&mut rig.c, id).unwrap();
         assert_eq!(m["board"]["terminal_offset_q4"], -38);

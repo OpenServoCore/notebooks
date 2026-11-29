@@ -69,7 +69,7 @@ const fn span(first: &str, last: &str, width: u8) -> Reg {
 pub mod config {
     use super::{Reg, field};
 
-    /// The first field past the identity and comms block.
+    /// The first field past the bus settings.
     pub const POS_MIN_PHYS_COUNTS: Reg = field("pos_min_phys_counts", 4);
     pub const POS_MAX_PHYS_COUNTS: Reg = field("pos_max_phys_counts", 4);
     pub const POS_MIN_SOFT_COUNTS: Reg = field("pos_min_soft_counts", 4);
@@ -88,7 +88,7 @@ pub mod config {
     pub const STALL_RELEASE_COUNTS: Reg = field("stall_release_counts", 2);
     /// The collision trip on the disturbance estimate; `u16::MAX` (the boot
     /// value) trips nothing.
-    pub const STALL_TAU_TRIP_COUNTS: Reg = field("stall_tau_trip_counts", 2);
+    pub const COLLISION_TRIP_COUNTS: Reg = field("collision_trip_counts", 2);
     /// Centi-C where the winding estimate latches the overtemperature
     /// fault: the one thermal limit.
     pub const CUTOFF_CC: Reg = field("cutoff_cc", 2);
@@ -107,9 +107,9 @@ pub mod calib {
     pub const NTC_K1_Q88: Reg = field("ntc_k1_q88", 2);
     pub const NTC_K2_Q24: Reg = field("ntc_k2_q24", 2);
     pub const SHUNT_R_MOHM: Reg = field("shunt_r_mohm", 2);
-    pub const GAIN_MILLI: Reg = field("gain_milli", 2);
-    pub const VMOTOR_DIV_TOP: Reg = field("vmotor_div_top", 2);
-    pub const VMOTOR_DIV_BOT: Reg = field("vmotor_div_bot", 2);
+    pub const SHUNT_GAIN_MILLI: Reg = field("shunt_gain_milli", 2);
+    pub const VMOTOR_DIV_TOP_OHM: Reg = field("vmotor_div_top_ohm", 2);
+    pub const VMOTOR_DIV_BOT_OHM: Reg = field("vmotor_div_bot_ohm", 2);
     pub const VDD_MV: Reg = field("vdd_mv", 2);
     pub const TICK_HZ: Reg = field("tick_hz", 2);
     pub const I_WINDOW_MIN_TICKS: Reg = field("i_window_min_ticks", 2);
@@ -118,9 +118,10 @@ pub mod calib {
     pub const RAIL_DROP_MV: Reg = field("rail_drop_mv", 2);
     /// The PWM period, compare counts: TEL `duty_counts`' full scale. RO.
     pub const PWM_PERIOD_TICKS: Reg = field("pwm_period_ticks", 2);
-    /// The board facts block (protocol sec 5.5), all RO, `NTC_SITE..=
-    /// SHUNT_SETTLE_Q4` in one READ. `NTC_SITE` 0 is an image older than it.
-    pub const BOARD: Reg = span("ntc_site", "shunt_settle_q4", 75);
+    /// The board facts (protocol sec 5.5), all RO, lie in `NTC_SITE..=
+    /// SHUNT_SETTLE_Q4` among the board's other words: one READ. `NTC_SITE`
+    /// 0 is an image older than them.
+    pub const BOARD: Reg = span("ntc_site", "shunt_settle_q4", 111);
     /// 1 air, 2 motor can.
     pub const NTC_SITE: Reg = field("ntc_site", 1);
     pub const BRIDGE_MIN_TICKS: Reg = field("bridge_min_ticks", 2);
@@ -162,25 +163,25 @@ pub mod control {
     /// reloads it or a TEL burst holds it; the production image ignores it
     /// ([`crate::instrument::limits::DEADMAN_TICKS`]).
     pub const BUS_DEADMAN_TICKS: Reg = field("bus_deadman_ticks", 2);
-    pub const BURST_DUTY_Q15: Reg = field("duty_q15", 2);
-    pub const BURST_ARM: Reg = field("arm", 1);
-    pub const BURST_PAGE: Reg = field("page", 1);
+    pub const BURST_DUTY_Q15: Reg = field("burst_duty_q15", 2);
+    pub const BURST_ARM: Reg = field("burst_arm", 1);
+    pub const BURST_PAGE: Reg = field("burst_page", 1);
     /// Extras behind the shunt: bit 0 vmotor_a, bit 1 vmotor_b, bit 2 vbus.
     /// Latched at the arm; values above 7 reject with Validation.
-    pub const BURST_CHANS: Reg = field("chans", 1);
+    pub const BURST_CHANS: Reg = field("burst_chans", 1);
     /// The TEL row's chunks, then the arm: one WRITE of all five
     /// ([`osc_protocol::tel::Chunks::to_le_bytes`] + `tel_count`) sets the row
     /// and starts the burst.
-    pub const CHUNK0_ADDR: Reg = field("chunk0_addr", 2);
+    pub const TEL_CHUNK0_ADDR: Reg = field("tel_chunk0_addr", 2);
     /// Nonzero only while a burst is armed or streaming.
     pub const TEL_COUNT: Reg = field("tel_count", 2);
     /// The loop-margin stimulus (protocol sec 5.6): the triangle's slope,
     /// Q8.8 c/s per medium period, and its half-period, medium periods; 0
     /// in either is off. Volatile, and the servo never clears them.
-    pub const INJECT_ACCEL_Q88: Reg = field("inject_accel_q88", 2);
-    pub const INJECT_HALF_PERIODS: Reg = field("inject_half_periods", 2);
+    pub const BENCH_INJECT_ACCEL_Q88: Reg = field("bench_inject_accel_q88", 2);
+    pub const BENCH_INJECT_HALF_PERIODS: Reg = field("bench_inject_half_periods", 2);
     /// Both stimulus fields, slope low: one write sets or zeroes them.
-    pub const INJECT: Reg = span("inject_accel_q88", "inject_half_periods", 4);
+    pub const INJECT: Reg = span("bench_inject_accel_q88", "bench_inject_half_periods", 4);
 }
 
 /// BURST readback section, all RO. One READ of `PAGE_ECHO..=RESTORE_DIR` is
@@ -188,20 +189,20 @@ pub mod control {
 pub mod burst {
     use super::{Reg, field};
 
-    pub const PAGE_ECHO: Reg = field("page_echo", 1);
-    pub const STATE: Reg = field("state", 1);
+    pub const PAGE_ECHO: Reg = field("burst_page_echo", 1);
+    pub const STATE: Reg = field("burst_state", 1);
     /// 120 LE u16 raw shunt codes.
-    pub const SAMPLES: Reg = field("samples", 240);
-    pub const SAMPLES_LEN: Reg = field("samples_len", 2);
-    pub const STEP_INDEX: Reg = field("step_index", 2);
-    pub const START_CNT: Reg = field("start_cnt", 2);
-    pub const PWM_ARR: Reg = field("pwm_arr", 2);
-    pub const START_DIR: Reg = field("start_dir", 1);
-    pub const RESTORE_DIR: Reg = field("restore_dir", 1);
+    pub const SAMPLES: Reg = field("burst_samples", 240);
+    pub const SAMPLES_LEN: Reg = field("burst_samples_len", 2);
+    pub const STEP_INDEX: Reg = field("burst_step_index", 2);
+    pub const START_CNT: Reg = field("burst_start_cnt", 2);
+    pub const PWM_PERIOD_TICKS: Reg = field("burst_pwm_period_ticks", 2);
+    pub const START_DIR: Reg = field("burst_start_dir", 1);
+    pub const RESTORE_DIR: Reg = field("burst_restore_dir", 1);
     /// One past the page READ, constant for the capture: the mask it used
     /// and its frame length (1 + popcount).
-    pub const CHANS_ECHO: Reg = field("chans_echo", 1);
-    pub const FRAME_LEN: Reg = field("frame_len", 1);
+    pub const CHANS_ECHO: Reg = field("burst_chans_echo", 1);
+    pub const FRAME_LEN: Reg = field("burst_frame_len", 1);
 }
 
 pub mod telemetry {
@@ -209,7 +210,7 @@ pub mod telemetry {
 
     pub const FAULT_FLAGS: Reg = field("fault_flags", 1);
     pub const FAULT_CODE: Reg = field("fault_code", 1);
-    /// Which estimate `OMEGA_HAT_CPS` is: 0 the pot observer, 1 the
+    /// Which estimate `OMEGA_HAT_Q16` is: 0 the pot observer, 1 the
     /// back-EMF boxcar.
     pub const OMEGA_HAT_SRC: Reg = field("omega_hat_src", 1);
     /// The tick block, `I_TICK_COUNTS..=SAMPLE_TICK`, written every control
@@ -235,7 +236,7 @@ pub mod telemetry {
     pub const VBUS_COUNTS: Reg = field("vbus_counts", 2);
     /// The observer's position, linearized counts in Q16, and its speed.
     pub const THETA_HAT_Q16: Reg = field("theta_hat_q16", 4);
-    pub const OMEGA_HAT_CPS: Reg = field("omega_hat_cps", 4);
+    pub const OMEGA_HAT_Q16: Reg = field("omega_hat_q16", 4);
     /// The current limit in force after every fold.
     pub const I_LIM_COUNTS: Reg = field("i_lim_counts", 2);
     pub const T_WINDING_CC: Reg = field("t_winding_cc", 2);
@@ -252,5 +253,5 @@ pub mod telemetry {
     pub const TEL_DROP_COUNT: Reg = field("tel_drop_count", 2);
     /// The velocity loop's reference as it reads it, csQ16; 0 on an image
     /// that carries no stimulus.
-    pub const OMEGA_REF_CPS: Reg = field("omega_ref_cps", 4);
+    pub const BENCH_OMEGA_REF_Q16: Reg = field("bench_omega_ref_q16", 4);
 }

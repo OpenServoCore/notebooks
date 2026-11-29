@@ -74,8 +74,14 @@ pub fn load() -> Result<Registry> {
 }
 
 /// Pick the descriptor for a servo-reported (model, packed fw). Returns the
-/// selection plus any advisory note to print at the call site.
+/// selection plus any advisory note to print at the call site. A servo of
+/// another table layout gets the client's update message whatever
+/// descriptor names it: the captures take their registers from the pinned
+/// core, not from a descriptor.
 pub fn select(reg: &Registry, model: u16, fw: u16) -> Result<(&Descriptor, Option<String>)> {
+    if !osc_client::layout_matches(fw) {
+        return Err(osc_client::Error::Layout { fw }.into());
+    }
     let (major, minor, _) = unpack_version(fw);
     match reg.select(model, fw) {
         Selection::Exact(d) => return Ok((d, None)),
@@ -190,6 +196,30 @@ mod tests {
         let fw = osc_servo_core::FIRMWARE_VERSION;
         assert!(select(&reg, 0x0101, fw).unwrap().1.is_none());
         assert!(select(&reg, 0x0202, fw).is_err());
+    }
+
+    /// A servo of another minor is refused with the client's update
+    /// message, an operator descriptor of its own minor or not.
+    #[test]
+    fn a_servo_of_another_minor_gets_the_update_message() {
+        let fw = osc_protocol::version::pack_version(0, 1, 2);
+        let mut older = builtin();
+        older.firmware_minor = 1;
+        for reg in [vec![builtin()], vec![builtin(), older]] {
+            let mut r = Registry::new();
+            for d in reg {
+                r.push(d);
+            }
+            let e = select(&r, 0x0101, fw).unwrap_err();
+            assert_eq!(
+                e.downcast_ref::<osc_client::Error>(),
+                Some(&osc_client::Error::Layout { fw })
+            );
+            assert!(
+                e.to_string().contains("update the servo's firmware first"),
+                "{e}"
+            );
+        }
     }
 
     #[test]

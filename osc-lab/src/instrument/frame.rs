@@ -84,7 +84,7 @@ pub fn table_row(
     out
 }
 
-/// A row's chunks as `addr+len` joined by `,`: `0x236+2,0x242+8`.
+/// A row's chunks as `addr+len` joined by `,`: `0x5e+2,0x6a+8`.
 pub fn chunks_text(chunks: &Chunks) -> String {
     let parts: Vec<String> = chunks
         .0
@@ -134,8 +134,8 @@ pub struct TelFrame {
     /// observer's position (cQ16) and speed (csQ16), the velocity loop's
     /// reference (csQ16, protocol sec 5.6) and which estimate the speed is.
     pub theta_hat_q16: Option<i32>,
-    pub omega_hat_cps: Option<i32>,
-    pub omega_ref_cps: Option<i32>,
+    pub omega_hat_q16: Option<i32>,
+    pub bench_omega_ref_q16: Option<i32>,
     pub omega_hat_src: Option<u8>,
     /// The row's table bytes as streamed, what a column decoded off the
     /// servo's descriptor reads.
@@ -201,8 +201,8 @@ pub fn decode_row(chunks: &Chunks, i_window_min_ticks: u16, row: &[u8], tick: u6
         ntc_raw: take(t::NTC_RAW),
         vref_raw: take(t::VREF_RAW),
         theta_hat_q16: word(t::THETA_HAT_Q16),
-        omega_hat_cps: word(t::OMEGA_HAT_CPS),
-        omega_ref_cps: word(t::OMEGA_REF_CPS),
+        omega_hat_q16: word(t::OMEGA_HAT_Q16),
+        bench_omega_ref_q16: word(t::BENCH_OMEGA_REF_Q16),
         omega_hat_src: byte(t::OMEGA_HAT_SRC),
         row: RowBytes::new(row),
     }
@@ -397,16 +397,16 @@ mod tests {
 
     /// The rows the notebooks stream: the raw six, the static-load row and
     /// the rest row.
-    const ROWS: [Chunks; 3] = [TEL_RAW, Chunks::one(0x238, 12), Chunks::one(0x236, 12)];
+    const ROWS: [Chunks; 3] = [TEL_RAW, Chunks::one(0x060, 12), Chunks::one(0x05e, 12)];
 
     #[test]
     fn the_raw_row_is_the_six_raw_fields() {
         assert!(TEL_RAW.valid());
         assert_eq!(
             (TEL_RAW, TEL_RAW.row_bytes()),
-            (Chunks::two(Chunk::new(0x236, 2), Chunk::new(0x23c, 10)), 12)
+            (Chunks::two(Chunk::new(0x05e, 2), Chunk::new(0x064, 10)), 12)
         );
-        assert_eq!(chunks_text(&TEL_RAW), "0x236+2,0x23c+10");
+        assert_eq!(chunks_text(&TEL_RAW), "0x5e+2,0x64+10");
     }
 
     /// The rows, the rail estimate and the boot reference in a second chunk
@@ -414,9 +414,9 @@ mod tests {
     /// addresses.
     #[test]
     fn every_row_round_trips_the_core_table() {
-        let with_vbus = Chunks::two(Chunk::new(0x242, 8), span(t::VBUS_COUNTS, t::VBUS_COUNTS));
-        let flags = Chunks::two(Chunk::new(0x236, 4), span(t::TICK_FLAGS, t::TICK_FLAGS));
-        let with_vref = Chunks::two(Chunk::new(0x236, 4), span(t::VREF_RAW, t::VREF_RAW));
+        let with_vbus = Chunks::two(Chunk::new(0x06a, 8), span(t::VBUS_COUNTS, t::VBUS_COUNTS));
+        let flags = Chunks::two(Chunk::new(0x05e, 4), span(t::TICK_FLAGS, t::TICK_FLAGS));
+        let with_vref = Chunks::two(Chunk::new(0x05e, 4), span(t::VREF_RAW, t::VREF_RAW));
         for chunks in ROWS.into_iter().chain([with_vbus, flags, with_vref]) {
             for floor in [0, 300] {
                 let frames = decode(chunks, floor, &payload(chunks, 0, false, 48, 16));
@@ -442,13 +442,13 @@ mod tests {
         assert!(!window_valid(-159, 160));
         assert!(!window_valid(0, 0));
         assert!(window_valid(1, 0));
-        let flags = Chunks::two(Chunk::new(0x242, 2), span(t::TICK_FLAGS, t::TICK_FLAGS));
+        let flags = Chunks::two(Chunk::new(0x06a, 2), span(t::TICK_FLAGS, t::TICK_FLAGS));
         let p = payload(flags, 0, true, 0, 1);
         assert!(decode(flags, 300, &p)[0].window_valid);
         let p = payload(TEL_RAW, 0, true, 0, 1);
         assert!(decode(TEL_RAW, 160, &p)[0].window_valid);
         assert!(!decode(TEL_RAW, 300, &p)[0].window_valid);
-        let pos = Chunks::one(0x236, 2);
+        let pos = Chunks::one(0x05e, 2);
         let p = payload(pos, 0, true, 0, 1);
         assert!(!decode(pos, 0, &p)[0].window_valid, "no duty, no flags");
     }
@@ -461,9 +461,9 @@ mod tests {
         let table = ControlTableCell::new();
         table.with_mut(|tb| {
             tb.telemetry.estimates.theta_hat_q16 = -(1234 << 16) - 5;
-            tb.telemetry.estimates.omega_hat_cps = 742 << 16;
-            tb.telemetry_ext.inject.omega_ref_cps = -(757 << 16);
-            tb.telemetry.mode.omega_hat_src = 1;
+            tb.telemetry.estimates.omega_hat_q16 = 742 << 16;
+            tb.telemetry.inject.bench_omega_ref_q16 = -(757 << 16);
+            tb.telemetry.estimates.omega_hat_src = 1;
         });
         let base = table.region_ptr().cast::<u8>();
         let copy = |chunks: Chunks| -> Vec<u8> {
@@ -478,14 +478,14 @@ mod tests {
         };
         let margin = Chunks::two(
             Chunk::new(t::THETA_HAT_Q16.addr, 8),
-            Chunk::new(t::OMEGA_REF_CPS.addr, 4),
+            Chunk::new(t::BENCH_OMEGA_REF_Q16.addr, 4),
         );
         let f = decode_row(&margin, 0, &copy(margin), 7);
         assert_eq!(
             (
                 f.theta_hat_q16,
-                f.omega_hat_cps,
-                f.omega_ref_cps,
+                f.omega_hat_q16,
+                f.bench_omega_ref_q16,
                 f.omega_hat_src
             ),
             (
@@ -497,12 +497,12 @@ mod tests {
         );
         assert_eq!((f.pos, f.current), (None, None));
         let source = Chunks::two(
-            Chunk::new(t::OMEGA_HAT_SRC.addr, 2),
+            Chunk::new(t::OMEGA_HAT_SRC.addr & !1, 2),
             Chunk::new(t::THETA_HAT_Q16.addr, 8),
         );
         let f = decode_row(&source, 0, &copy(source), 7);
         assert_eq!(
-            (f.omega_hat_src, f.omega_hat_cps, f.omega_ref_cps),
+            (f.omega_hat_src, f.omega_hat_q16, f.bench_omega_ref_q16),
             (Some(1), Some(742 << 16), None)
         );
     }
@@ -553,7 +553,7 @@ mod tests {
             }
             p
         };
-        let mut a = StreamAssembler::new(Chunks::one(0x236, 2), 0).unwrap();
+        let mut a = StreamAssembler::new(Chunks::one(0x05e, 2), 0).unwrap();
         let mut out = Vec::new();
         a.push(true, &frame(0, false, 100, 24), &mut out);
         a.push(true, &frame(1, true, 124, 5), &mut out);
@@ -568,7 +568,7 @@ mod tests {
     fn assembler_ticks_run_through_the_seq_and_stamp_wraps() {
         // 258 one-row frames 16 ticks apart: seq wraps 255 -> 0 with no
         // hole, the stamp wraps past 0xFFFF on the way
-        let pos = Chunks::one(0x236, 2);
+        let pos = Chunks::one(0x05e, 2);
         let mut a = StreamAssembler::new(pos, 0).unwrap();
         let mut out = Vec::new();
         for k in 0..258u64 {
@@ -584,7 +584,7 @@ mod tests {
 
     #[test]
     fn assembler_missing_frame_leaves_a_seq_hole_and_a_tick_jump() {
-        let pos = Chunks::one(0x236, 2);
+        let pos = Chunks::one(0x05e, 2);
         let mut a = StreamAssembler::new(pos, 0).unwrap();
         let mut out = Vec::new();
         for seq in [0u8, 1, 3] {
@@ -604,7 +604,7 @@ mod tests {
     /// the stamp tells.
     #[test]
     fn assembler_dropped_rows_jump_the_ticks_not_the_seq() {
-        let pos = Chunks::one(0x236, 2);
+        let pos = Chunks::one(0x05e, 2);
         let mut a = StreamAssembler::new(pos, 0).unwrap();
         let mut out = Vec::new();
         a.push(true, &payload(pos, 0, false, 7, 16), &mut out);
@@ -616,7 +616,7 @@ mod tests {
 
     #[test]
     fn assembler_skips_non_stream_statuses() {
-        let pos = Chunks::one(0x236, 2);
+        let pos = Chunks::one(0x05e, 2);
         let mut a = StreamAssembler::new(pos, 0).unwrap();
         let mut out = Vec::new();
         a.push(false, &[0x55, 0xAA], &mut out); // an OK ack, not a frame
@@ -628,8 +628,8 @@ mod tests {
     #[test]
     fn assembler_refuses_chunks_the_servo_would_not_arm() {
         assert!(StreamAssembler::new(Chunks::NONE, 0).is_none());
-        assert!(StreamAssembler::new(Chunks::one(0x225, 2), 0).is_none());
-        assert!(StreamAssembler::new(Chunks::one(0x224, 14), 0).is_none());
+        assert!(StreamAssembler::new(Chunks::one(0x04d, 2), 0).is_none());
+        assert!(StreamAssembler::new(Chunks::one(0x04c, 14), 0).is_none());
         for c in ROWS {
             assert!(StreamAssembler::new(c, 0).is_some());
         }
@@ -637,8 +637,8 @@ mod tests {
 
     #[test]
     fn telemetry_snapshot_parses_a_synthetic_region() {
-        let base = 0x0200u16;
-        let mut bytes = vec![0u8; 0x80];
+        let base = 0x0010u16;
+        let mut bytes = vec![0u8; 192];
         let put = |b: &mut [u8], r: Reg, v: &[u8]| {
             let off = (r.addr - base) as usize;
             b[off..off + v.len()].copy_from_slice(v);
@@ -662,11 +662,11 @@ mod tests {
             }
         );
         assert!(
-            TelemetrySnapshot::parse(base, &bytes[..0x50]).is_none(),
+            TelemetrySnapshot::parse(base, &bytes[..0x72]).is_none(),
             "short read"
         );
         assert!(
-            TelemetrySnapshot::parse(0x0210, &bytes).is_none(),
+            TelemetrySnapshot::parse(0x0011, &bytes).is_none(),
             "base past a field"
         );
     }

@@ -21,7 +21,7 @@ pub(crate) fn read<P: Pipe>(c: &mut Client<P>, id: Id) -> Result<ServoLimits> {
     battery::before_drive(c, id)?;
     let sense = SenseParams {
         shunt_r_mohm: read_u16(c, id, calib::SHUNT_R_MOHM)?,
-        gain_milli: read_u16(c, id, calib::GAIN_MILLI)?,
+        gain_milli: read_u16(c, id, calib::SHUNT_GAIN_MILLI)?,
         vmotor_div_top: 0,
         vmotor_div_bot: 0,
         vdd_mv: read_u16(c, id, calib::VDD_MV)?,
@@ -30,7 +30,7 @@ pub(crate) fn read<P: Pipe>(c: &mut Client<P>, id: Id) -> Result<ServoLimits> {
     let lim = ServoLimits {
         i_lim: read_u16(c, id, config::CURRENT_LIMIT_COUNTS)?,
         yield_current: read_u16(c, id, config::YIELD_CURRENT_COUNTS)?,
-        tau_trip: read_u16(c, id, config::STALL_TAU_TRIP_COUNTS)?,
+        tau_trip: read_u16(c, id, config::COLLISION_TRIP_COUNTS)?,
         soft: travel(
             (
                 read_i32(c, id, config::POS_MIN_SOFT_COUNTS)?,
@@ -78,8 +78,8 @@ fn vbus_counts<P: Pipe>(c: &mut Client<P>, id: Id, published: u16) -> Result<u16
             read_u16(c, id, calib::VBUS_DIV_BOT_OHM)?,
         ),
         (
-            read_u16(c, id, calib::VMOTOR_DIV_TOP)?,
-            read_u16(c, id, calib::VMOTOR_DIV_BOT)?,
+            read_u16(c, id, calib::VMOTOR_DIV_TOP_OHM)?,
+            read_u16(c, id, calib::VMOTOR_DIV_BOT_OHM)?,
         ),
     ))
 }
@@ -128,9 +128,9 @@ impl Stall {
 pub(crate) fn plan<P: Pipe>(c: &mut Client<P>, id: Id, lim: &ServoLimits) -> Result<DutyPlan> {
     let sense = SenseParams {
         shunt_r_mohm: read_u16(c, id, calib::SHUNT_R_MOHM)?,
-        gain_milli: read_u16(c, id, calib::GAIN_MILLI)?,
-        vmotor_div_top: read_u16(c, id, calib::VMOTOR_DIV_TOP)?,
-        vmotor_div_bot: read_u16(c, id, calib::VMOTOR_DIV_BOT)?,
+        gain_milli: read_u16(c, id, calib::SHUNT_GAIN_MILLI)?,
+        vmotor_div_top: read_u16(c, id, calib::VMOTOR_DIV_TOP_OHM)?,
+        vmotor_div_bot: read_u16(c, id, calib::VMOTOR_DIV_BOT_OHM)?,
         vdd_mv: read_u16(c, id, calib::VDD_MV)?,
     };
     let (a, v) = (
@@ -173,7 +173,7 @@ mod tests {
     fn a_servo_without_a_floor_is_refused() {
         let (mut c, id) = testkit::table(1961);
         c.pipe_mut().sim_mut().servo_table_mut(0, |t| {
-            t.telemetry.limits.window_floor_q15 = 0;
+            t.telemetry.refs.window_floor_q15 = 0;
         });
         let e = read(&mut c, id).unwrap_err().to_string();
         assert!(e.contains("window_floor_q15 reads 0"), "{e}");
@@ -189,15 +189,15 @@ mod tests {
         assert_eq!(read(&mut c, id).unwrap().vbus, 3204);
         testkit::rail_at(&mut c, 1961, 0);
         c.pipe_mut().sim_mut().servo_table_mut(0, |t| {
-            t.config.common.capability_flags |= CAP_EXPERIMENT;
+            t.identity.common.capability_flags |= CAP_EXPERIMENT;
         });
         let vbus = read(&mut c, id).unwrap().vbus;
         let (rail_mv, _) = battery::read(&mut c, id).unwrap();
         let sense = SenseParams {
             shunt_r_mohm: 0,
             gain_milli: 0,
-            vmotor_div_top: read_u16(&mut c, id, calib::VMOTOR_DIV_TOP).unwrap(),
-            vmotor_div_bot: read_u16(&mut c, id, calib::VMOTOR_DIV_BOT).unwrap(),
+            vmotor_div_top: read_u16(&mut c, id, calib::VMOTOR_DIV_TOP_OHM).unwrap(),
+            vmotor_div_bot: read_u16(&mut c, id, calib::VMOTOR_DIV_BOT_OHM).unwrap(),
             vdd_mv: read_u16(&mut c, id, calib::VDD_MV).unwrap(),
         };
         let mv_per_count = units::volts_per_count(&sense) * 1000.0;

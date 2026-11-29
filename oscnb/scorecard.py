@@ -862,9 +862,12 @@ def config_hash(config):
     return hashlib.sha256(json.dumps(config, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
-# The first field of CONTROL: CONFIG and CALIB, the regions a SAVE keeps,
-# are the table from its first field up to this one's address.
-CONTROL_FIRST = "torque_enable"
+# The saved run: CONFIG and CALIB, the regions a SAVE keeps with the read
+# profiles behind them, are the table from the first bus setting up to the
+# profiles. The identity block (protocol sec 5.4) ends here on every model;
+# a record lists its fields beside the run's.
+SAVED_FIRST, SAVED_END = "id", "profile_words"
+IDENTITY_END = 0x010
 HASHED = ("addr", "raw", "pos_table", "wide_codes")
 # A record written while servos carried a plant stamp hashed these too.
 STAMPED = ("stamp", "data_state")
@@ -885,27 +888,29 @@ def state_hash(doc):
 
 def servo_state():
     """The servo's constant state as it holds it now. `raw` is the bytes
-    of CONFIG and CALIB from `addr`, the span taken off the servo's own
-    descriptor (`osc-bus dump`): the table's first field to the first field
-    of CONTROL. `fields` is every field there by name, as `osc-bus dump`
-    decodes it, and `writable` the names of those the descriptor lets a
-    host write, in table order. With them the position table's state,
-    its 256 points as fetched back, i16 LE in a row, and their sha1, the
-    ADC wide-code slots, and the settings word, the refused modes and the
-    unsaved word of `osc-bus status`. `hash` is `state_hash` of it."""
+    of CONFIG and CALIB from `addr`, the saved run taken off the servo's
+    own descriptor (`osc-bus dump`) by name: `id` up to `profile_words`.
+    `fields` is every field there and of the identity block by name, as
+    `osc-bus dump` decodes it, and `writable` the names of those the
+    descriptor lets a host write, in table order. With them the position
+    table's state, its 256 points as fetched back, i16 LE in a row, and
+    their sha1, the ADC wide-code slots, and the settings word, the
+    refused modes and the unsaved word of `osc-bus status`. `hash` is
+    `state_hash` of it, which covers no identity byte."""
     rows = osc.dump()
-    lo = min(addr for addr, _, _, _ in rows)
-    end = next((addr for addr, name, _, _ in rows if name == CONTROL_FIRST), None)
-    if end is None:
-        raise SystemExit(f"osc-bus dump names no {CONTROL_FIRST}: where CONFIG and CALIB end is unknown")
+    at = {name: addr for addr, name, _, _ in rows}
+    lacks = [name for name in (SAVED_FIRST, SAVED_END) if name not in at]
+    if lacks:
+        raise SystemExit(f"osc-bus dump names no {' or '.join(lacks)}: where CONFIG and CALIB lie is unknown")
+    lo, end = at[SAVED_FIRST], at[SAVED_END]
     raw = osc.read(lo, end - lo)
     lut_state, points = postable.on_servo()
     slots = widecodes.on_servo()
     status = osc.status()
     doc = {
         "addr": lo, "raw": raw.hex(),
-        "fields": {name: v for addr, name, _, v in rows if addr < end},
-        "writable": [name for addr, name, access, _ in rows if addr < end and access == "rw"],
+        "fields": {name: v for addr, name, _, v in rows if addr < IDENTITY_END or lo <= addr < end},
+        "writable": [name for addr, name, access, _ in rows if lo <= addr < end and access == "rw"],
         "pos_table": {"state": lut_state, "points_sha1": hashlib.sha1(points).hexdigest(), "points": points.hex()},
         "wide_codes": None if slots is None else slots.hex(),
         "settings": settings.settings(status), "refused_modes": settings.refused(status),

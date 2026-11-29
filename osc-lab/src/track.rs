@@ -229,8 +229,8 @@ pub struct Args {
     /// current i_tick_counts, duty_counts duty_ticks, vdiff vdiff_counts),
     /// then appends one column for every other field the chunks carry
     /// whole, named and decoded by the servo's descriptor, in table order:
-    /// 0x236+2,0x260+10 appends tau_d_counts, i_lim_counts, t_winding_cc,
-    /// omega_bemf_cps.
+    /// 0x5e+2,0x3c+10 appends tau_d_counts, i_lim_counts, t_winding_cc,
+    /// t_ntc_cc.
     #[arg(long, default_value = "raw")]
     tel_chunks: String,
     #[command(flatten)]
@@ -430,7 +430,7 @@ pub(crate) struct Poll {
     pub(crate) ntc_raw: u16,
     pub(crate) i_tick_counts: i16,
     pub(crate) theta_hat_q16: i32,
-    pub(crate) omega_hat_cps: i32,
+    pub(crate) omega_hat_q16: i32,
     pub(crate) i_lim_counts: u16,
     pub(crate) t_winding_cc: i16,
     pub(crate) current_bias_counts: u16,
@@ -459,7 +459,7 @@ impl Poll {
             ntc_raw: at(t::NTC_RAW)? as u16,
             i_tick_counts: at(t::I_TICK_COUNTS)? as u16 as i16,
             theta_hat_q16: at(t::THETA_HAT_Q16)? as i32,
-            omega_hat_cps: at(t::OMEGA_HAT_CPS)? as i32,
+            omega_hat_q16: at(t::OMEGA_HAT_Q16)? as i32,
             i_lim_counts: at(t::I_LIM_COUNTS)? as u16,
             t_winding_cc: at(t::T_WINDING_CC)? as u16 as i16,
             current_bias_counts: at(t::CURRENT_BIAS_COUNTS)? as u16,
@@ -860,7 +860,7 @@ impl Kept {
 }
 
 /// A `set:` item against the descriptor: the field, the value as its kind
-/// takes it, and the register a write lands on. Identity and comms, the
+/// takes it, and the register a write lands on. The bus settings, the
 /// lifecycle the run owns and the rest of CONTROL are refused.
 fn resolve_set(d: &Descriptor, field: &str, value: &str) -> Result<(Reg, i32), String> {
     let f = crate::descriptor::field(d, field).map_err(|e| e.to_string())?;
@@ -874,7 +874,7 @@ fn resolve_set(d: &Descriptor, field: &str, value: &str) -> Result<(Reg, i32), S
         && f.end() <= CONFIG_BASE_ADDR + CONFIG_REGION_SIZE;
     if !in_config && !goals.iter().any(|g| g.addr == f.addr) {
         return Err(format!(
-            "set:{field} is not a CONFIG register past identity and comms, nor a goal: the run \
+            "set:{field} is not a CONFIG register past the bus settings, nor a goal: the run \
              owns torque, mode, the dead-man and the streams"
         ));
     }
@@ -962,7 +962,8 @@ pub(crate) fn prepare<S: Servo>(s: &mut S, a: &Args) -> Result<Cfg> {
                     field: field.clone(),
                     reg,
                     value,
-                    config: reg.addr < CONFIG_BASE_ADDR + CONFIG_REGION_SIZE,
+                    config: (CONFIG_BASE_ADDR..CONFIG_BASE_ADDR + CONFIG_REGION_SIZE)
+                        .contains(&reg.addr),
                     signed: d.field(field).is_some_and(|f| f.kind == Kind::Int),
                 })
             }
@@ -1103,13 +1104,16 @@ pub(crate) fn preflight<S: Servo>(
 /// The servo lists both stimulus fields at their addresses (protocol sec
 /// 5.6), writable.
 pub(crate) fn lists_inject(d: &Descriptor) -> bool {
-    [control::INJECT_ACCEL_Q88, control::INJECT_HALF_PERIODS]
-        .iter()
-        .all(|r| {
-            d.fields
-                .iter()
-                .any(|f| f.addr == r.addr && f.width == r.width as u16 && f.access == Access::Rw)
-        })
+    [
+        control::BENCH_INJECT_ACCEL_Q88,
+        control::BENCH_INJECT_HALF_PERIODS,
+    ]
+    .iter()
+    .all(|r| {
+        d.fields
+            .iter()
+            .any(|f| f.addr == r.addr && f.width == r.width as u16 && f.access == Access::Rw)
+    })
 }
 
 /// Zero the stimulus fields when the servo lists them: they are volatile
@@ -1879,7 +1883,7 @@ pub(crate) fn write_rows(w: &mut impl Write, g: &Seg, cols: &Columns) -> Result<
 /// on time, what the wait itself ran over by, or a late goal's lateness);
 /// and the whole periods of that, the grid points it went past. With
 /// `--poll-extra` a last column, `extra_hex`, carries its bytes.
-pub(crate) const SEGMENTS_HEADER: &str = "seg,kind,field,value,ms,tick0,slot_wait_ms,slot_late_ms,slots_missed,rows,rows_dropped,t_start,t_end,vbus_raw,ntc_raw,theta_hat_q16,omega_hat_cps,t_winding_cc,i_lim_counts,limit_flags,fault_flags,pos,i_tick_counts,current_bias_counts,fault_code,omega_hat_src";
+pub(crate) const SEGMENTS_HEADER: &str = "seg,kind,field,value,ms,tick0,slot_wait_ms,slot_late_ms,slots_missed,rows,rows_dropped,t_start,t_end,vbus_raw,ntc_raw,theta_hat_q16,omega_hat_q16,t_winding_cc,i_lim_counts,limit_flags,fault_flags,pos,i_tick_counts,current_bias_counts,fault_code,omega_hat_src";
 
 pub(crate) fn write_segment(w: &mut impl Write, g: &Seg) -> Result<()> {
     let (field, value, ms) = match &g.item {
@@ -1909,7 +1913,7 @@ pub(crate) fn write_segment(w: &mut impl Write, g: &Seg) -> Result<()> {
         p.vbus_raw,
         p.ntc_raw,
         p.theta_hat_q16,
-        p.omega_hat_cps,
+        p.omega_hat_q16,
         p.t_winding_cc,
         p.i_lim_counts,
         p.limit_flags,
@@ -2116,7 +2120,7 @@ mod tests {
         let mut r = Rig::bench();
         at(&mut r.c, pos, i, 1913);
         r.c.pipe_mut().sim_mut().servo_table_mut(0, |t| {
-            t.telemetry.mode.refused_modes = 0;
+            t.telemetry.state.refused_modes = 0;
         });
         r
     }
@@ -2269,7 +2273,7 @@ mod tests {
             "--schedule",
             "goal:-50@20",
             "--tel-chunks",
-            "0x236+2,0x23c+10",
+            "0x5e+2,0x64+10",
             "--current-cap-ma",
             "300",
             "--current-cap-ms",
@@ -2314,7 +2318,7 @@ mod tests {
             resolve_set(&d, "velocity_limit_cps", "800").unwrap(),
             (
                 Reg {
-                    addr: 0x46,
+                    addr: 0x198,
                     width: 2
                 },
                 800
@@ -2375,7 +2379,7 @@ mod tests {
 
         let mut r = rig_at(2029, 0);
         r.c.pipe_mut().sim_mut().servo_table_mut(0, |t| {
-            t.telemetry.mode.refused_modes = 1 << Mode::Position.value();
+            t.telemetry.state.refused_modes = 1 << Mode::Position.value();
         });
         assert!(prepare(&mut r, &parse(&pos)).is_ok());
 
@@ -2566,8 +2570,8 @@ mod tests {
     fn the_stimulus_fields_are_zeroed_before_torque_when_listed() {
         let mut r = rig_at(2029, 0);
         r.c.pipe_mut().sim_mut().servo_table_mut(0, |t| {
-            t.control.inject.inject_accel_q88 = 300;
-            t.control.inject.inject_half_periods = 20;
+            t.control.inject.bench_inject_accel_q88 = 300;
+            t.control.inject.bench_inject_half_periods = 20;
         });
         let mut c = cfg(&mut r, &["--mode", "velocity", "--schedule", "goal:300@20"]);
         assert!(c.inject);
@@ -2578,8 +2582,8 @@ mod tests {
             .iter()
             .position(|w| *w == (control::TORQUE_ENABLE, 1));
         assert!(zero.unwrap() < on.unwrap());
-        assert_eq!(reg_at(&mut r, control::INJECT_ACCEL_Q88), 0);
-        assert_eq!(reg_at(&mut r, control::INJECT_HALF_PERIODS), 0);
+        assert_eq!(reg_at(&mut r, control::BENCH_INJECT_ACCEL_Q88), 0);
+        assert_eq!(reg_at(&mut r, control::BENCH_INJECT_HALF_PERIODS), 0);
 
         let mut r = rig_at(2029, 0);
         let mut c = cfg(&mut r, &["--mode", "velocity", "--schedule", "goal:300@20"]);
@@ -2588,7 +2592,7 @@ mod tests {
         assert!(!r.writes.iter().any(|w| w.0.addr == control::INJECT.addr));
         let mut d = crate::descriptor::builtin();
         assert!(lists_inject(&d));
-        d.fields.retain(|f| f.name != "inject_half_periods");
+        d.fields.retain(|f| f.name != "bench_inject_half_periods");
         assert!(!lists_inject(&d));
     }
 
@@ -2698,7 +2702,7 @@ mod tests {
             if k == 0 {
                 c.pipe_mut().sim_mut().servo_table_mut(0, |t| {
                     t.telemetry.common.fault_flags = 1 << 2;
-                    t.telemetry.mode.fault_code = 3;
+                    t.telemetry.state.fault_code = 3;
                 });
             }
         });
@@ -2908,7 +2912,7 @@ mod tests {
                 if k == 0 {
                     c.pipe_mut().sim_mut().servo_table_mut(0, |t| {
                         t.telemetry.common.fault_flags = flags;
-                        t.telemetry.mode.fault_code = code;
+                        t.telemetry.state.fault_code = code;
                     });
                 }
             }));
@@ -3449,8 +3453,9 @@ mod tests {
     /// bursts.
     #[test]
     fn an_item_reads_once_what_it_repeats_and_counts_every_drop() {
-        use osc_protocol::table::{BAUD_RATE_IDX, CAPABILITY_FLAGS};
-        let identity = (CAPABILITY_FLAGS, BAUD_RATE_IDX + 1 - CAPABILITY_FLAGS);
+        use osc_protocol::table::{BAUD_RATE_IDX, FIRMWARE_VERSION, TEL_ROW_BYTES_MAX};
+        let identity = (FIRMWARE_VERSION, TEL_ROW_BYTES_MAX + 1 - FIRMWARE_VERSION);
+        let baud = (BAUD_RATE_IDX, 1);
         let floor = (calib::I_WINDOW_MIN_TICKS.addr, 2);
         let counter = (telemetry::TEL_DROP_COUNT.addr, 2);
         let count = |reads: &[(u16, u16)], span| reads.iter().filter(|r| **r == span).count();
@@ -3464,12 +3469,16 @@ mod tests {
             let mut c = cfg(&mut r, argv);
             let preflight = r.reads();
             assert_eq!(
-                (count(&preflight, identity), count(&preflight, floor)),
-                (1, 1)
+                (
+                    count(&preflight, identity),
+                    count(&preflight, baud),
+                    count(&preflight, floor)
+                ),
+                (1, 1, 1)
             );
             r.after_burst = Some(Box::new(|c, k| {
                 c.pipe_mut().sim_mut().servo_table_mut(0, |t| {
-                    let h = &mut t.telemetry_ext.health;
+                    let h = &mut t.telemetry.health;
                     h.tel_drop_count = h.tel_drop_count.wrapping_add(k as u16 % 2 * 3);
                 });
             }));
@@ -3483,7 +3492,10 @@ mod tests {
             assert_eq!(dropped, [0, 3, 0, 3, 0]);
             assert_eq!(ran.rows_dropped, 6);
             let run = r.reads();
-            assert_eq!((count(&run, identity), count(&run, floor)), (0, 0));
+            assert_eq!(
+                (count(&run, identity), count(&run, baud), count(&run, floor)),
+                (0, 0, 0)
+            );
             assert_eq!(count(&run, counter), 6);
             assert_eq!(count(&run, (POLL_BASE, POLL_LEN)), polls);
         }
@@ -3521,7 +3533,7 @@ mod tests {
         let poll = Read(POLL_BASE, POLL_LEN);
         let drops = Read(telemetry::TEL_DROP_COUNT.addr, 2);
         let goal = Hold(control::GOAL_POSITION.addr);
-        let arm = Hold(control::CHUNK0_ADDR.addr);
+        let arm = Hold(control::TEL_CHUNK0_ADDR.addr);
         let first = sent.iter().position(|s| *s == goal).unwrap();
         let want = [
             // the first goal: the poll before it, the drop counter's first read
@@ -3529,7 +3541,7 @@ mod tests {
             &[goal, arm, poll, Commit, drops],
             &[goal, arm, poll, Commit, drops, poll],
             // the hold: its own polls, the arm write its carrier
-            &[poll, Write(control::CHUNK0_ADDR.addr), drops, poll],
+            &[poll, Write(control::TEL_CHUNK0_ADDR.addr), drops, poll],
         ]
         .concat();
         assert_eq!(sent[first - 2..first - 2 + want.len()], want);
@@ -3561,7 +3573,7 @@ mod tests {
             if k == 1 {
                 c.pipe_mut().sim_mut().servo_table_mut(0, |t| {
                     t.telemetry.common.fault_flags = 1 << 2;
-                    t.telemetry.mode.fault_code = 3;
+                    t.telemetry.state.fault_code = 3;
                 });
             }
         }));
@@ -3585,7 +3597,7 @@ mod tests {
             sent[last - 4..=last],
             [
                 Hold(control::GOAL_POSITION.addr),
-                Hold(control::CHUNK0_ADDR.addr),
+                Hold(control::TEL_CHUNK0_ADDR.addr),
                 Read(POLL_BASE, POLL_LEN),
                 Write(control::TORQUE_ENABLE.addr),
                 Commit
@@ -3664,12 +3676,12 @@ mod tests {
         );
         let (_, ran, res) = drive(&mut r, &mut c);
         res.unwrap();
-        let k = r.writes.iter().position(|w| w.0.addr == 0x46).unwrap();
+        let k = r.writes.iter().position(|w| w.0.addr == 0x198).unwrap();
         assert_eq!(
             r.writes[k],
             (
                 Reg {
-                    addr: 0x46,
+                    addr: 0x198,
                     width: 2
                 },
                 777
@@ -3694,7 +3706,7 @@ mod tests {
     #[test]
     fn set_fields_go_back_after_torque_off() {
         const VEL: Reg = Reg {
-            addr: 0x46,
+            addr: 0x198,
             width: 2,
         };
         let mut r = rig_at(2029, 0);
@@ -3756,7 +3768,7 @@ mod tests {
     #[test]
     fn an_abort_puts_the_fields_back_after_torque_off() {
         const VEL: Reg = Reg {
-            addr: 0x46,
+            addr: 0x198,
             width: 2,
         };
         let mut r = rig_at(2029, 0);
@@ -3794,7 +3806,7 @@ mod tests {
         let vel0 = reg_at(
             &mut r,
             Reg {
-                addr: 0x46,
+                addr: 0x198,
                 width: 2,
             },
         );
@@ -3824,7 +3836,7 @@ mod tests {
         let out = std::env::temp_dir().join(format!("osc-lab-track-{}", std::process::id()));
         let mut r = rig_at(2029, 0);
         r.c.pipe_mut().sim_mut().servo_table_mut(0, |t| {
-            t.telemetry.mode.omega_hat_src = 1;
+            t.telemetry.estimates.omega_hat_src = 1;
             t.telemetry.refs.current_bias_counts = 2047;
         });
         let a = parse(&[
@@ -3889,7 +3901,7 @@ mod tests {
         );
         assert_eq!(
             meta["tel_chunks"],
-            serde_json::json!([[0x236, 2], [0x23c, 10]])
+            serde_json::json!([[0x05e, 2], [0x064, 10]])
         );
         assert_eq!(meta["deadman"]["ticks"], 20_000);
         assert_eq!(
@@ -3902,7 +3914,8 @@ mod tests {
             crate::descriptor::builtin()
                 .fields
                 .iter()
-                .filter(|f| f.end() <= CONFIG_REGION_SIZE)
+                .filter(|f| f.addr >= CONFIG_BASE_ADDR
+                    && f.end() <= CONFIG_BASE_ADDR + CONFIG_REGION_SIZE)
                 .count()
         );
 
@@ -4035,7 +4048,7 @@ mod tests {
     fn the_extra_range_rides_each_segments_poll() {
         use crate::rig::testkit::Sent;
         let plain = captured(EXTRA_SCHEDULE, None, None);
-        let with = captured(EXTRA_SCHEDULE, Some("0x236:2"), None);
+        let with = captured(EXTRA_SCHEDULE, Some("0x5e:2"), None);
         plain.r.unwrap();
         with.r.unwrap();
         assert_eq!(plain.segments.lines().next(), Some(SEGMENTS_HEADER));
@@ -4053,14 +4066,14 @@ mod tests {
         );
         assert_eq!(
             with.meta["poll_extra"],
-            serde_json::json!({ "addr": 0x236, "len": 2 })
+            serde_json::json!({ "addr": 0x05e, "len": 2 })
         );
         assert_eq!(with.meta["extra_poll_failures"], 0);
 
         assert_eq!(with.track, plain.track);
         assert_eq!(masked(&with.segments, 1), masked(&plain.segments, 0));
         assert_eq!(without_extra_keys(&with.meta), plain.meta);
-        let extra = Sent::Read(0x236, 2);
+        let extra = Sent::Read(0x05e, 2);
         let polls: Vec<usize> = (0..with.sent.len())
             .filter(|&i| with.sent[i] == extra)
             .collect();
@@ -4120,7 +4133,7 @@ mod tests {
                 "--schedule".into(),
                 schedule.into(),
                 "--poll-extra".into(),
-                "0x236:2".into(),
+                "0x5e:2".into(),
             ]
         };
         let schedule = train(3);
@@ -4138,9 +4151,9 @@ mod tests {
         assert_eq!(extras, vec![Some("ed07".to_string()); 3]);
         assert_eq!(ran.extra_failures, 0);
         let sent = r.sent();
-        let (poll, extra) = (Read(POLL_BASE, POLL_LEN), Read(0x236, 2));
+        let (poll, extra) = (Read(POLL_BASE, POLL_LEN), Read(0x05e, 2));
         let goal = Hold(control::GOAL_POSITION.addr);
-        let arm = Hold(control::CHUNK0_ADDR.addr);
+        let arm = Hold(control::TEL_CHUNK0_ADDR.addr);
         let second = sent.iter().enumerate().filter(|(_, s)| **s == goal).nth(1);
         let second = second.unwrap().0;
         assert_eq!(sent[second..second + 5], [goal, arm, poll, extra, Commit]);
@@ -4153,7 +4166,7 @@ mod tests {
             if k == 1 {
                 c.pipe_mut().sim_mut().servo_table_mut(0, |t| {
                     t.telemetry.common.fault_flags = 1 << 2;
-                    t.telemetry.mode.fault_code = 3;
+                    t.telemetry.state.fault_code = 3;
                 });
             }
         }));
@@ -4195,24 +4208,27 @@ mod tests {
     fn the_columns_are_the_descriptor_fields_the_chunks_carry_whole() {
         let d = crate::descriptor::builtin();
         let header = |text: &str| Columns::new(&d, &chunks(text)).header();
-        assert_eq!(header("0x236+2,0x23c+10"), CSV_HEADER);
+        assert_eq!(header("0x5e+2,0x64+10"), CSV_HEADER);
         assert_eq!(
-            header("0x236+2,0x260+10"),
-            format!("{CSV_HEADER},tau_d_counts,i_lim_counts,t_winding_cc,omega_bemf_cps")
+            header("0x5e+2,0x3c+10"),
+            format!("{CSV_HEADER},tau_d_counts,i_lim_counts,t_winding_cc,t_ntc_cc")
         );
         assert_eq!(
-            header("0x258+8,0x24a+4"),
-            format!("{CSV_HEADER},vmotor_a_trough,vmotor_b_trough,theta_hat_q16,omega_hat_cps")
+            header("0x34+8,0x72+4"),
+            format!("{CSV_HEADER},theta_hat_q16,omega_hat_q16,vmotor_a_trough,vmotor_b_trough")
         );
         assert_eq!(
-            header("0x262+10"),
-            format!("{CSV_HEADER},i_lim_counts,t_winding_cc,omega_bemf_cps,r_hat_q12")
+            header("0x42+10"),
+            format!(
+                "{CSV_HEADER},t_winding_cc,t_ntc_cc,therm_flags,omega_hat_src,omega_bemf_cps,\
+                 r_hat_q12"
+            )
         );
         assert_eq!(
-            header("0x24e+6"),
+            header("0x76+6"),
             format!("{CSV_HEADER},tick_flags,sample_tick")
         );
-        assert_eq!(header("0x25a+4"), CSV_HEADER, "half of each estimate");
+        assert_eq!(header("0x36+4"), CSV_HEADER, "half of each estimate");
     }
 
     /// Each fixed column names a field at the address its decode reads.
@@ -4240,18 +4256,18 @@ mod tests {
         }
     }
 
-    /// A row the core table holds for 0x236+2,0x260+10 decodes the rotor's
+    /// A row the core table holds for 0x5e+2,0x3c+10 decodes the rotor's
     /// fields by their kinds, signed ones negative; a row short of a field
     /// leaves it empty.
     #[test]
     fn a_synthetic_row_decodes_the_rotor_columns() {
         use crate::instrument::frame::{decode_row, table_row};
-        let c = chunks("0x236+2,0x260+10");
+        let c = chunks("0x5e+2,0x3c+10");
         let row = table_row(c, |tb| {
             tb.telemetry.tick.pos = 1979;
             let e = &mut tb.telemetry.estimates;
             (e.tau_d_counts, e.i_lim_counts, e.t_winding_cc) = (-321, 1043, -1250);
-            (e.vbus_counts, e.omega_bemf_cps) = (1240, -4025);
+            (e.vbus_counts, e.t_ntc_cc) = (1240, -4025);
         });
         let f = decode_row(&c, 0, &row, 0);
         assert_eq!((f.pos, f.vbus), (Some(1979), Some(1240)));
@@ -4274,13 +4290,12 @@ mod tests {
         let mut r = rig_at(2029, 0);
         r.c.pipe_mut().sim_mut().servo_table_mut(0, |t| {
             t.telemetry.estimates.tau_d_counts = -77;
-            t.telemetry.estimates.omega_bemf_cps = -1234;
         });
         let a = parse(&[
             "--mode",
             "position",
             "--tel-chunks",
-            "0x236+2,0x260+10",
+            "0x5e+2,0x3c+10",
             "--schedule",
             "goal:2100@20",
         ]);
@@ -4290,15 +4305,16 @@ mod tests {
         let mut lines = csv.lines();
         assert_eq!(
             lines.next().unwrap(),
-            format!("{CSV_HEADER},tau_d_counts,i_lim_counts,t_winding_cc,omega_bemf_cps")
+            format!("{CSV_HEADER},tau_d_counts,i_lim_counts,t_winding_cc,t_ntc_cc")
         );
         let rows: Vec<Vec<&str>> = lines.map(|l| l.split(',').collect()).collect();
         assert_eq!(rows.len(), 400);
         for c in &rows {
             assert_eq!(c.len(), 20);
             assert_eq!((c[4], c[9]), ("2029", "3204"), "pos and vbus");
-            assert_eq!((c[16], c[19]), ("-77", "-1234"));
-            assert!(c[17].parse::<u16>().is_ok() && c[18].parse::<i16>().is_ok());
+            assert_eq!(c[16], "-77");
+            assert!(c[17].parse::<u16>().is_ok());
+            assert!(c[18].parse::<i16>().is_ok() && c[19].parse::<i16>().is_ok());
         }
     }
 }

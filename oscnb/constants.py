@@ -249,6 +249,11 @@ FOLDER = postable.OUT_DIR.relative_to(results.ROOT)
 # holds and no servo has since: nothing writes it.
 COMMS = ("id", "baud_rate_idx", "response_deadline_us")
 STAMP = "plant_stamp"
+# What an install never writes, whatever a set holds: the supply word a
+# capture is matched to its board by, which the servo publishes read-only
+# as a board fact (protocol sec 5.5). A set's value is held to the
+# servo's.
+NEVER = ("vdd_mv",)
 # The fields the descriptor names otherwise now, old name to new: the
 # bytes are the same. A set written before holds the old name and loads
 # as it was written, under the new name's protection; a build, an adopt
@@ -2961,9 +2966,10 @@ def install(doc, protection=(), loosen=(), root=results.ROOT, table=None, state=
     """Make the servo equal the set, volatile; prints each write as it
     lands and returns what was written, by name, in order. Nothing is
     written unless torque is off, no input file of the set moved, the
-    servo lets a host write every field the set holds, the table can be
-    installed (`table_to_write`) and the protection gate passes
-    (`gate`). An install that would change the winding model's four
+    servo lets a host write every field the set holds, the servo holds
+    each field the set holds that an install never writes (`NEVER`) at
+    the set's value, the table can be installed (`table_to_write`) and
+    the protection gate passes (`gate`). An install that would change the winding model's four
     says what the estimate reads under the servo's and under the set's
     (`winding_step`), with the gate's lines or ahead of the writes. The
     writes are the slots, the stops, the table, then the other fields
@@ -2983,11 +2989,16 @@ def install(doc, protection=(), loosen=(), root=results.ROOT, table=None, state=
                                f"the fields")
     state = sc.servo_state() if state is None else state
     slots = doc["wide_codes"]
-    missing = [n for n in doc["fields"] if n not in state["writable"]]
+    missing = [n for n in doc["fields"]
+               if n not in state["writable"] and not (n in NEVER and n in state["fields"])]
     if slots is not None and state["wide_codes"] is None:
         missing.append(widecodes.FIELD)
     if missing:
         raise settings.Refused(f"the servo's descriptor lets a host write no {', '.join(missing)}")
+    held = [f"{n}: servo {state['fields'][n]}, set {doc['fields'][n]['value']}: this tool never writes it"
+            for n in NEVER if n in doc["fields"] and state["fields"][n] != doc["fields"][n]["value"]]
+    if held:
+        raise settings.Refused("; ".join(held))
     refused = gate(doc, state, protection, loosen)
     step = winding_step(doc, state["fields"])
     if refused:
@@ -2995,7 +3006,8 @@ def install(doc, protection=(), loosen=(), root=results.ROOT, table=None, state=
     if step:
         print("\n".join(step))
     table = table_to_write(doc, state, root, table)
-    differ = [n for n in state["writable"] if n in doc["fields"] and state["fields"][n] != doc["fields"][n]["value"]]
+    differ = [n for n in state["writable"]
+              if n in doc["fields"] and n not in NEVER and state["fields"][n] != doc["fields"][n]["value"]]
     wrote = []
 
     def value(name):

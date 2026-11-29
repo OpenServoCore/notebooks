@@ -92,7 +92,7 @@ pub struct ServoLimits {
     /// `yield_current_counts`: the yield current, the press trigger and the
     /// limit a press folds back to.
     pub yield_current: u16,
-    /// `stall_tau_trip_counts`: the collision trip.
+    /// `collision_trip_counts`: the collision trip.
     pub tau_trip: u16,
     /// The travel: the soft limits, or the physical stops while those are
     /// off ([`travel`]).
@@ -361,7 +361,7 @@ impl ServoLimits {
         if self.tau_trip != u16::MAX && self.tau_trip as u32 > 2 * self.i_lim as u32 {
             w.push(format!(
                 "the collision trip, {}, is over twice the current limit of {lim}: a collision \
-                 never reaches it (set stall_tau_trip_counts near the limit)",
+                 never reaches it (set collision_trip_counts near the limit)",
                 ma.of(self.tau_trip as f64)
             ));
         }

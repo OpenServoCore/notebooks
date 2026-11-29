@@ -19,7 +19,7 @@ from oscnb import widecodes as wc
 PAIR = "synth__board"
 STOPS = (82, 3792)
 # where the fake servo's descriptor places the window and its points
-AT = {pt.WINDOW: (0x19c, 1, b"\x00"), pt.POINTS: (0x19e, 64, bytes(64))}
+AT = {pt.WINDOW: (0xe4, 1, b"\x00"), pt.POINTS: (0xe6, 64, bytes(64))}
 
 
 def table(**points):
@@ -256,15 +256,15 @@ def test_plan_writes_every_page_then_commits_and_reads_back_and_does_not_save(re
     t, _ = pt.build(PAIR, *STOPS)
     text = pt.plan(PAIR)
     cmds = [ln for ln in text.splitlines() if not ln.startswith("#")]
-    stores = [c.split()[5] for c in cmds if " write 0x19c " in c and len(c.split()[5]) == 132]
+    stores = [c.split()[5] for c in cmds if " write 0xe4 " in c and len(c.split()[5]) == 132]
     assert len(stores) == 8
     for p, hexed in enumerate(stores):
         b = bytes.fromhex(hexed)
         assert b[0] == p and b[1] == pt.STORE
         np.testing.assert_array_equal(np.frombuffer(b[2:], "<i2"), t.points[32 * p:32 * (p + 1)])
     order = [next(i for i, c in enumerate(cmds) if key in c)
-             for key in ("get torque_enable", "write 0x19c 0001", "write 0x19c 0003",
-                         "write 0x19c 0702")]
+             for key in ("get torque_enable", "write 0xe4 0001", "write 0xe4 0003",
+                         "write 0xe4 0702")]
     assert order == sorted(order)
     # the SAVE is the constant set's alone: the plan has no step that saves
     words = {c.split()[3] for c in cmds}
