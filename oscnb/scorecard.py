@@ -346,7 +346,7 @@ def load(folder):
         rows["pos"] = middle if table is None else table.lin(middle)
     elif table is not None:
         rows["pos"] = postable.interp_q4(rows["pos_raw"].to_numpy(), table.points) / postable.GRID
-    polls = pd.read_csv(folder / "segments.csv")
+    polls = pd.read_csv(folder / "segments.csv").rename(columns=osc.EARLIER)
     segs = polls[polls["rows"] > 0]
     last = rows.groupby("seg")["tick"].max().reindex(segs["seg"]).to_numpy()
     start = dict(zip(segs["seg"], unwrap_ticks(segs["tick0"].to_numpy(), last)))

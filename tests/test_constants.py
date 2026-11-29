@@ -55,15 +55,15 @@ class Servo(synth.Servo):
               "pos_max_soft_counts": (0x2c, 4, "rw", "uint"), "p_kp_q88": (0x40, 2, "rw", "uint"),
               "pos_deadband_counts": (0x42, 2, "rw", "uint"), "current_limit_counts": (0x48, 2, "rw", "uint"),
               "drive_polarity": (0x4b, 1, "rw", "bool"), "stall_omega_max_cps": (0x50, 2, "rw", "uint"),
-              "r_q12": (0x80, 2, "rw", "uint"), "recip_ke_q": (0x82, 2, "rw", "uint"),
+              "r_q12": (0x80, 2, "rw", "uint"), "recip_ke_q610": (0x82, 2, "rw", "uint"),
               wc.FIELD: (0x91, 16, "rw", "bytes"), "tick_hz": (0xa2, 2, "ro", "uint"),
               "torque_enable": (0xc0, 1, "rw", "bool"), **synth.LUT_FIELDS}
     STORED = {**synth.Servo.STORED, "id": 1, "pos_max_soft_counts": 3560, "current_limit_counts": 554,
-              "stall_omega_max_cps": 500, "recip_ke_q": 11817, "tick_hz": 20000}
+              "stall_omega_max_cps": 500, "recip_ke_q610": 11817, "tick_hz": 20000}
 
 
 OWNED = ["pos_max_soft_counts", "p_kp_q88", "pos_deadband_counts", "current_limit_counts", "drive_polarity",
-         "stall_omega_max_cps", "r_q12", "recip_ke_q"]
+         "stall_omega_max_cps", "r_q12", "recip_ke_q610"]
 
 
 @pytest.fixture
@@ -105,7 +105,7 @@ def test_adopt_reproduces_the_servo_state(servo, tmp_path):
     assert doc["fields"]["r_q12"]["protection"] is None
     assert doc["fields"]["drive_polarity"]["value"] == "on" and doc["fields"]["r_q12"]["value"] == 17100
     assert [n for n, e in doc["fields"].items() if e.get("scale") == "unknown"] == [
-        "pos_max_soft_counts", "stall_omega_max_cps", "recip_ke_q"]
+        "pos_max_soft_counts", "stall_omega_max_cps", "recip_ke_q610"]
     assert doc["wide_codes"] == {"slots": list(SLOTS), **ADOPTED}
     assert doc["pos_table"] == {"state": "IDENTITY", "points_sha1": NO_POINTS, **ADOPTED}
     assert doc["origins"] == {"servo-state": {"from": "the servo's state before the path",
@@ -125,7 +125,7 @@ def test_the_file_holds_a_field_a_line_in_one_key_order(adopted):
     lines = path.read_text().splitlines()
     assert ('  "r_q12": {"value": 17100, "class": "none", "origin": "servo-state", "protection": null}'
             in (s.rstrip(",") for s in lines))
-    assert ('  "recip_ke_q": {"value": 11817, "class": "none", "origin": "servo-state", "protection": null, '
+    assert ('  "recip_ke_q610": {"value": 11817, "class": "none", "origin": "servo-state", "protection": null, '
             '"scale": "unknown"}') in lines
     assert ('  "current_limit_counts": {"value": 554, "class": "none", "origin": "servo-state", '
             '"protection": {"looser": "up"}},') in lines
@@ -202,7 +202,7 @@ def stamped(state):
     fields, its stamp and data state lines, hashed with them, and no
     settings or refused modes."""
     state["fields"]["plant_stamp"] = 0x9c45
-    state["writable"].insert(state["writable"].index("recip_ke_q") + 1, "plant_stamp")
+    state["writable"].insert(state["writable"].index("recip_ke_q610") + 1, "plant_stamp")
     state["stamp"], state["data_state"] = "0x9c45 = live set", "clean"
     for k in ("settings", "refused_modes", "unsaved"):
         del state[k]
@@ -291,9 +291,9 @@ def built(root):
         "fields": {
             "current_limit_counts": {"value": 554, "class": "policy", "rule": "current_limit.class",
                                      "inputs": ["1-board/current-scale:counts_per_a", "registry:gear_class"]},
-            "recip_ke_q": {"value": 11817, "class": "measured", "rule": "recip_ke.ladder",
+            "recip_ke_q610": {"value": 11817, "class": "measured", "rule": "recip_ke.ladder",
                            "inputs": ["3-servo/ladder:ke_v_s_per_rad", "registry:gear_ratio", "scale"]},
-            "ke_vpc_q": {"value": 355, "class": "measured", "rule": "ke_vpc.ladder",
+            "ke_vpc_q412": {"value": 355, "class": "measured", "rule": "ke_vpc.ladder",
                          "inputs": ["3-servo/ladder:ke_v_s_per_rad"]},
             "gear_ratio_centi": {"value": 30805, "class": "measured", "rule": "gear.registry",
                                  "inputs": ["registry:gear_ratio"]},
@@ -331,19 +331,19 @@ def test_status_names_a_moved_input_and_its_fields(tmp_path):
     lines, stale = cn.status(doc, tmp_path, reg)
     assert stale and lines == [
         f"stale: 3-servo/ladder ({files['3-servo/ladder']}) is no longer the file the set read, sha1 "
-        f"{sc.file_sha1(ladder)}: recip_ke_q, ke_vpc_q", *rest]
+        f"{sc.file_sha1(ladder)}: recip_ke_q610, ke_vpc_q412", *rest]
     # a file that is gone is named too, the inputs in name order
     (tmp_path / files["1-board/current-scale"]).unlink()
     lines, stale = cn.status(doc, tmp_path, reg)
     assert stale and lines[:2] == [
         f"stale: 1-board/current-scale ({files['1-board/current-scale']}) is gone: current_limit_counts",
         f"stale: 3-servo/ladder ({files['3-servo/ladder']}) is no longer the file the set read, sha1 "
-        f"{sc.file_sha1(ladder)}: recip_ke_q, ke_vpc_q"]
+        f"{sc.file_sha1(ladder)}: recip_ke_q610, ke_vpc_q412"]
     assert cn.moved(doc, tmp_path)[0][2] is None
     # a registry value the set read that the registry no longer holds, or holds no entry for
     lines, stale = cn.status(doc, tmp_path, {"servo": {"gear_ratio": 310.0}})
     assert stale and lines[2] == "stale: the registry's servo gear_ratio was 308.05, it is 310.0: " \
-                                 "recip_ke_q, gear_ratio_centi"
+                                 "recip_ke_q610, gear_ratio_centi"
     assert cn.registry_moved(doc) == [("servo", "gear_ratio", 308.05, None)]
 
 
@@ -408,10 +408,10 @@ def test_check_names_a_changed_field_the_table_and_the_slots(adopted, servo, cap
 def test_a_difference_names_the_fields_class_and_rule_and_a_field_the_servo_lacks(adopted, servo):
     doc, _ = adopted
     doc["fields"]["r_q12"] = {"value": 4541, "class": "measured", "rule": "r.rails"}
-    doc["fields"]["ke_vpc_q"] = {"value": 355, **ADOPTED}
+    doc["fields"]["ke_vpc_q412"] = {"value": 355, **ADOPTED}
     assert cn.differences(doc, sc.servo_state()) == [
         "r_q12: servo 17100, set 4541 [measured, r.rails]",
-        "ke_vpc_q: servo names no such field, set 355 [none]",
+        "ke_vpc_q412: servo names no such field, set 355 [none]",
     ]
 
 
@@ -665,7 +665,8 @@ def test_looser_reads_a_direction_and_takes_what_it_cannot_read_as_less(name, on
 
 
 def test_every_protection_field_has_one_way_to_protect_less():
-    assert cn.PROTECTION == {*cn.LOOSER, "derate_start_cc", "v_undervolt_counts", "i_cont_counts"}
+    assert cn.PROTECTION == {*cn.LOOSER, "derate_start_cc", "v_undervolt_counts", "i_cont_counts",
+                             "stall_tau_trip_counts"}
     assert set(cn.LOOSER.values()) == {"up", "down", "judged"}
     assert len(cn.LOOSER) == 25 and not cn.PROTECTION & {*cn.COMMS, cn.STAMP, wc.FIELD}
     # a field the firmware no longer names keeps the way it had, for the sets written while it stood, and a
@@ -675,8 +676,11 @@ def test_every_protection_field_has_one_way_to_protect_less():
     assert not set(cn.RETIRED) & {*cn.LOOSER, *cn.RULES}
     assert [cn.protection_of(n) for n in cn.RETIRED] == [{"looser": "up"}, {"looser": "down"}, None, None]
     # a field the descriptor names otherwise now protects as its new name does, for the sets written before
-    assert cn.RENAMED == {"i_cont_counts": "yield_current_counts"}
+    assert cn.RENAMED == {"i_cont_counts": "yield_current_counts", "recip_ke_q": "recip_ke_q610",
+                          "ke_vpc_q": "ke_vpc_q412", "stall_tau_trip_counts": "collision_trip_counts"}
     assert cn.protection_of("i_cont_counts") == cn.protection_of("yield_current_counts") == {"looser": "judged"}
+    assert cn.protection_of("stall_tau_trip_counts") == cn.protection_of("collision_trip_counts") == {"looser": "up"}
+    assert cn.protection_of("recip_ke_q") is None and cn.protection_of("ke_vpc_q") is None
 
 
 def test_a_refusal_after_the_first_write_reboots(stored, bench, tmp_path):
@@ -763,14 +767,14 @@ def stale(doc, root):
 
 
 def unnamed(doc, root):
-    doc["fields"]["ke_vpc_q"] = {"value": 355, **ADOPTED}
+    doc["fields"]["ke_vpc_q412"] = {"value": 355, **ADOPTED}
     doc["fields"]["tick_hz"] = {"value": 20000, **ADOPTED}
 
 
 @pytest.mark.parametrize("change, match", [
     (lambda doc, root: None, "torque_enable reads on: a set is installed with torque off"),
     (stale, "the set is stale, 3-servo/ladder moved"),
-    (unnamed, "the servo's descriptor lets a host write no ke_vpc_q, tick_hz"),
+    (unnamed, "the servo's descriptor lets a host write no ke_vpc_q412, tick_hz"),
     (lambda doc, root: doc["pos_table"].update(state="REJECT_ENDS"),
      "the set's table is REJECT_ENDS .* and the servo's IDENTITY .*: an install writes a LIVE or an IDENTITY "
      "table only"),
@@ -919,7 +923,7 @@ NO_RATIOS = "policy.json has no velocity_em_ratio"
 HELD_GAIN = f"p_kp_q88: held, {NO_RATIOS}"
 NO_GAINS = [f"{n}: left out, {NO_RATIOS}" for n in ("v_kp_q88", "v_ki_q412", "v_kaw_q412")]
 FRONT = [HELD_GAIN, *NO_RANGE]
-HELD_BLOCK = [*FRONT, NO_LIMIT, NO_RESPONSE, NO_STALL, NO_R, f"recip_ke_q: held, {NO_LADDER}"]
+HELD_BLOCK = [*FRONT, NO_LIMIT, NO_RESPONSE, NO_STALL, NO_R, f"recip_ke_q610: held, {NO_LADDER}"]
 # the current loop's gains under a policy with no bandwidth, and the times, the counts of samples and the
 # choices in words under one with none of their entries
 NO_LOOP = [f"{n}: left out, policy.json has no current_loop" for n in ("i_kp_q88", "i_ki_q412", "i_kaw_q412")]
@@ -935,7 +939,7 @@ NO_BLOCK = [
     f"b_i_q313: left out, {NO_LADDER}",
     *(f"{n}: left out, 5-closed-loop/cruise-friction has no result for synth__board" for n in ("fric_fc_counts",
                                                                                          "fric_fv_q016")),
-    *(f"{n}: left out, {NO_LADDER}" for n in ("ke_vpc_q", "j_ff_q88")),
+    *(f"{n}: left out, {NO_LADDER}" for n in ("ke_vpc_q412", "j_ff_q88")),
     *(f"{n}: left out, policy.json has no observer" for n in ("l1_q016", "l2_q88", "l3_q88")),
     *NO_LOOP, *NO_GAINS,
     f"ke_uvs_per_rad: left out, {NO_LADDER}",
@@ -947,7 +951,7 @@ NO_BLOCK = [
                                                                            "ntc_k1_q88", "ntc_k2_q24")),
     *(f"{n}_counts: left out, policy.json has no {key}" for n, key in (
         ("yield_current", "yield"), ("stall_release", "stall_release"), ("oc_trip", "oc_trip_ma"))),
-    "stall_tau_trip_counts: left out, policy.json has no collision_trip",
+    "collision_trip_counts: left out, policy.json has no collision_trip",
     "cutoff_cc: left out, policy.json has no cutoff_c",
     *(f"{n}: left out, 4-estimators/winding-temperature has no result for synth__board" for n in (
         "thermal_tau_s", "thermal_tau2_s")),
@@ -998,7 +1002,7 @@ BLOCK_SAID = [
     *NO_LOOP, *NO_GAINS, *NO_OFF, *NO_COUNTS,
     *(f"{n}: left out, name it with --protection" for n in (
         "ntc_raw_ref", "ntc_t_ref_cc", "ntc_k1_q88", "ntc_k2_q24", "yield_current_counts", "stall_release_counts",
-        "oc_trip_counts", "stall_tau_trip_counts", "cutoff_cc", "thermal_tau_s", "thermal_tau2_s", "th_rise_q016",
+        "oc_trip_counts", "collision_trip_counts", "cutoff_cc", "thermal_tau_s", "thermal_tau2_s", "th_rise_q016",
         "th_rise2_q016")),
     *NO_CHOICES,
     "rail_fold_q8: left out, name it with --protection",
@@ -1140,7 +1144,7 @@ def test_build_binds_what_defines_a_count_and_carries_the_rest(first, tmp_path):
     assert doc["origins"] == first["origins"] and doc["previous"] == first["hash"]
     assert notes == ["1-board/wide-codes: the results it read are not recorded", NO_SCALE, *HELD_BLOCK, *NO_BLOCK]
     # a field of the motor block whose rule has nothing to read is held where it stood, at its value
-    assert f["recip_ke_q"] == {"value": 11817, "class": "none", "rule": "recip_ke.ladder", "held": NO_LADDER,
+    assert f["recip_ke_q610"] == {"value": 11817, "class": "none", "rule": "recip_ke.ladder", "held": NO_LADDER,
                                "carried_from": first["hash"]["set"], "scale": "unknown", "protection": None}
     # the plant moved and the protection fields did not; the same inputs give the same bytes; the file loads
     # a protection field whose rule has nothing to read is held where it stood too: no value of it moves
@@ -1169,7 +1173,7 @@ def test_build_binds_what_defines_a_count_and_carries_the_rest(first, tmp_path):
         "stall_response: Fault (0) [none -> none, held, stall_response.policy]",
         "stall_omega_max_cps: 500 [none -> none, held, stall_omega_max.policy]",
         "r_q12: 17100 [none -> none, held, r.rails_fit]",
-        "recip_ke_q: 11817 [none -> none, held, recip_ke.ladder]",
+        "recip_ke_q610: 11817 [none -> none, held, recip_ke.ladder]",
         "angle_min_cdeg: 0 -> -9000 [measured, angle_min.center]",
         "angle_max_cdeg: 18774 -> 9000 [measured, angle_max.center]",
         "gear_ratio_centi: 30805 [none -> policy, gear_ratio.registry]",
@@ -1778,7 +1782,7 @@ def test_a_field_with_no_source_says_why_and_what_would_give_it_one(first, tmp_p
     # one that states no reason says what carries its value
     assert said["drive_polarity"] == ["on", "the servo held it before its set existed",
                                       "a rule over a result, a bench record or a decision", None]
-    assert said["recip_ke_q"] == [11817, f"held, {NO_LADDER}", "what its rule reads", None]
+    assert said["recip_ke_q610"] == [11817, f"held, {NO_LADDER}", "what its rule reads", None]
     lines, _ = cn.status(doc, tmp_path, BOARD_REG)
     at = lines.index("no source, 12 fields, 1 of which a maker's value on record could supply:")
     assert lines[at + 1:at + 13] == [
@@ -1799,15 +1803,15 @@ def test_a_set_written_before_a_class_said_the_source_loads_as_it_was_written():
 
 
 def test_the_set_of_record_names_a_source_for_every_field_or_lists_it_as_debt():
-    doc = cn.of_record(postable.default_pair())
+    doc = cn.renamed(cn.of_record(postable.default_pair()))
     f = doc["fields"]
     assert not any(e["class"] in cn.WAS for e in f.values())
     assert cn.classes(doc) == {"measured": 17, "bench": 6, "datasheet": 1, "policy": 37, "pinned": 1, "none": 1}
     # no field the firmware no longer names
     assert not set(cn.RETIRED) & set(f)
     by = {c: [n for n, e in f.items() if e["class"] == c] for c in cn.CLASSES}
-    assert by["measured"] == ["j_ff_q88", "thermal_tau_s", "r_q12", "recip_ke_q", "b_i_q313", "fric_fc_counts",
-                              "fric_fv_q016", "ke_vpc_q", "th_rise_q016", "ntc_raw_ref", "ntc_t_ref_cc",
+    assert by["measured"] == ["j_ff_q88", "thermal_tau_s", "r_q12", "recip_ke_q610", "b_i_q313", "fric_fc_counts",
+                              "fric_fv_q016", "ke_vpc_q412", "th_rise_q016", "ntc_raw_ref", "ntc_t_ref_cc",
                               "ntc_k1_q88", "ntc_k2_q24", "ke_uvs_per_rad", "angle_min_cdeg", "angle_max_cdeg",
                               "g_window_q016"]
     # the one pin: the board's nominal supply word, which a capture is matched to its board by
@@ -1822,7 +1826,7 @@ def test_the_set_of_record_names_a_source_for_every_field_or_lists_it_as_debt():
                             "pos_deadband_counts", "velocity_limit_cps", "accel_limit_q88",
                             "current_limit_counts", "stall_response",
                             "stall_time_ticks", "stall_omega_max_cps", "yield_current_counts", "stall_release_counts",
-                            "stall_tau_trip_counts", "oc_trip_counts", "oc_trip_ticks",
+                            "collision_trip_counts", "oc_trip_counts", "oc_trip_ticks",
                             "openloop_zero_brake", "cutoff_cc", "thermal_tau2_s",
                             "pos_error_time_ticks", "pos_error_counts", "sensor_delta_max", "sensor_bad_count",
                             "rail_fold_q8", "l1_q016", "l2_q88", "l3_q88", "th_rise2_q016",
@@ -2549,11 +2553,11 @@ def test_a_deviation_of_policy_goes_through_the_rules_and_is_named_in_the_set(ba
 
 
 def test_a_deviation_pins_literals_and_a_protection_field_moves_alone(base, tmp_path):
-    f = dev_file(tmp_path, "bemf", pins={"recip_ke_q": pin(12000), "r_bemf_q12": pin(16500, "a-later-rung")})
+    f = dev_file(tmp_path, "bemf", pins={"recip_ke_q610": pin(12000), "r_bemf_q12": pin(16500, "a-later-rung")})
     doc, _ = cn.derive(base, f, tmp_path, REG)
     # a field the set does not hold yet joins it, after the others, with nothing of record before it
-    assert doc["deviation"]["fields"] == {"recip_ke_q": [11817, 12000], "r_bemf_q12": [None, 16500]}
-    assert doc["fields"]["recip_ke_q"] == {"value": 12000, "class": "pinned", "why": "a test's", "rung": "a-rung",
+    assert doc["deviation"]["fields"] == {"recip_ke_q610": [11817, 12000], "r_bemf_q12": [None, 16500]}
+    assert doc["fields"]["recip_ke_q610"] == {"value": 12000, "class": "pinned", "why": "a test's", "rung": "a-rung",
                                            "protection": None}
     assert list(doc["fields"])[-1] == "r_bemf_q12" and doc["fields"]["r_bemf_q12"]["rung"] == "a-later-rung"
     assert moved_hashes(base, doc) == ["plant"]
@@ -2635,9 +2639,9 @@ def test_a_derived_set_is_checked_and_installed_by_its_path(geared, tmp_path, mo
 CPRAD = SCALE * 180 / math.pi / REG["servo"]["gear_ratio"]      # counts per motor rad on the fake's table
 # the fields of the block the fake servo does not hold, in the rules' order, the records a host keeps and the
 # window term after them
-JOINED = ["r_bemf_q12", "b_i_q313", "fric_fc_counts", "fric_fv_q016", "ke_vpc_q", "j_ff_q88", "l1_q016", "l2_q88",
+JOINED = ["r_bemf_q12", "b_i_q313", "fric_fc_counts", "fric_fv_q016", "ke_vpc_q412", "j_ff_q88", "l1_q016", "l2_q88",
           "l3_q88", "ke_uvs_per_rad", "fric_breakaway_counts", "g_window_q016"]
-HOLDS = {"r_q12": "it moves on a rung of its own", "recip_ke_q": "it moves with the estimator's change",
+HOLDS = {"r_q12": "it moves on a rung of its own", "recip_ke_q610": "it moves with the estimator's change",
          "r_bemf_q12": "the servo's image has no such field yet"}
 
 
@@ -2673,7 +2677,7 @@ def test_the_motor_block_binds_from_the_record_through_the_stage_1_scales_the_ge
     b = 0.001 / 1000 / 6e-9 * CPRAD / 2000      # (count/s) a MEDIUM tick per shunt count
     pole = math.exp(-2 * math.pi * 15 / 2000)
     # field: (the value in its unit, its fraction bits, the power of counts per deg in it, its class)
-    want = {"recip_ke_q": (1 / ke, 10, 1, "measured"), "ke_vpc_q": (ke, 12, -1, "measured"),
+    want = {"recip_ke_q610": (1 / ke, 10, 1, "measured"), "ke_vpc_q412": (ke, 12, -1, "measured"),
             "b_i_q313": (b, 13, 1, "measured"), "j_ff_q88": (1 / b, 8, -1, "measured"),
             "fric_fc_counts": (50e-3 * 1000, 0, 0, "measured"),
             "fric_fv_q016": (0.05e-3 * 1000 / CPRAD, 16, -1, "measured"),
@@ -2736,15 +2740,15 @@ def holding(first, tmp_path):
 def test_a_held_field_stands_beside_what_its_rule_gives_and_one_with_nothing_to_carry_stays_out(first, holding):
     doc, notes = holding
     would = raw(CPRAD / (0.001 * 250), 10)
-    assert doc["fields"]["recip_ke_q"] == {
-        "value": 11817, "class": "none", "rule": "recip_ke.ladder", "would_be": would, "held": HOLDS["recip_ke_q"],
+    assert doc["fields"]["recip_ke_q610"] == {
+        "value": 11817, "class": "none", "rule": "recip_ke.ladder", "would_be": would, "held": HOLDS["recip_ke_q610"],
         "carried_from": first["hash"]["set"], "scale": "unknown", "protection": None,
         "inputs": ["3-servo/ladder:ke_v_s_per_rad", "1-board/terminal-chain:terminal_counts_per_v", "scale",
                    "registry:gear_ratio"]}
     assert (doc["fields"]["r_q12"]["value"], doc["fields"]["r_q12"]["would_be"]) == (17100, 4064)
-    assert [n for n in notes if n.startswith(("r_q12", "recip_ke_q", "r_bemf_q12"))] == [
+    assert [n for n in notes if n.startswith(("r_q12", "recip_ke_q610", "r_bemf_q12"))] == [
         f"r_q12: held, {HOLDS['r_q12']}; its rule gives 4064",
-        f"recip_ke_q: held, {HOLDS['recip_ke_q']}; its rule gives {would}",
+        f"recip_ke_q610: held, {HOLDS['recip_ke_q610']}; its rule gives {would}",
         "r_bemf_q12: left out, the servo's image has no such field yet; its rule gives 5120"]
     assert list(doc["fields"]) == [*first["fields"], *JOINED[1:]]
     # a value carried from before the path is still at a scale nothing recorded: holding it gave it none; the
@@ -2760,20 +2764,21 @@ def test_a_held_field_stands_beside_what_its_rule_gives_and_one_with_nothing_to_
 
 def test_a_deviation_releases_a_hold_and_the_rest_of_the_policy_stands(holding, tmp_path):
     base, _ = holding
-    would = base["fields"]["recip_ke_q"]["would_be"]
-    f = dev_file(tmp_path, "ke", note="the back-EMF constant of the record", release=["recip_ke_q"])
+    would = base["fields"]["recip_ke_q610"]["would_be"]
+    f = dev_file(tmp_path, "ke", note="the back-EMF constant of the record", release=["recip_ke_q610"])
     doc, _ = cn.derive(base, f, tmp_path, BOARD_REG)
     # the released field binds what its rule gives, of record beside deviated like any field a deviation moves
     assert doc["deviation"] == {"file": "deviations/ke.json", "sha1": sc.file_sha1(f),
-                                "fields": {"recip_ke_q": [11817, would]}}
-    e = doc["fields"]["recip_ke_q"]
+                                "fields": {"recip_ke_q610": [11817, would]}}
+    e = doc["fields"]["recip_ke_q610"]
     assert (e["value"], e["class"], e["rule"], e["scale_points_sha1"]) == (
         would, "measured", "recip_ke.ladder", cn.points_sha1(POINTS))
     assert not any(k in e for k in ("held", "would_be", "scale"))
     # the holds it does not name stand as the policy file has them: nothing of the policy is restated
     assert doc["fields"]["r_q12"] == base["fields"]["r_q12"] and "r_bemf_q12" not in doc["fields"]
     assert moved_hashes(base, doc) == ["plant"] and cn.load(cn.write(doc, tmp_path / "d.constants.json")) == doc
-    assert cn.described(doc)[0] == f"derived, not a set of record: deviations/ke.json moves recip_ke_q 11817 -> {would}"
+    assert cn.described(doc)[0] == ("derived, not a set of record: deviations/ke.json moves recip_ke_q610 11817 -> "
+                                     f"{would}")
     # a released field the set does not hold joins it
     both, _ = cn.derive(base, dev_file(tmp_path, "r", release=["r_q12", "r_bemf_q12"]), tmp_path, BOARD_REG)
     assert both["deviation"]["fields"] == {"r_q12": [17100, 4064], "r_bemf_q12": [None, 5120]}
@@ -2781,7 +2786,7 @@ def test_a_deviation_releases_a_hold_and_the_rest_of_the_policy_stands(holding, 
     with pytest.raises(ValueError, match="deviations/free.json: l1_q016 is not held: a deviation releases a hold"):
         cn.derive(base, dev_file(tmp_path, "free", release=["l1_q016"]), tmp_path, BOARD_REG)
     plant_path(tmp_path, "3-servo/ladder").unlink()
-    with pytest.raises(ValueError, match=f"recip_ke_q: its hold is released and its rule has no value: {NO_LADDER}"):
+    with pytest.raises(ValueError, match=f"recip_ke_q610: its hold is released and its rule has no value: {NO_LADDER}"):
         cn.derive(base, f, tmp_path, BOARD_REG)
 
 
@@ -2809,7 +2814,7 @@ def test_the_rules_reproduce_the_firmware_repos_synthesis_on_its_own_test_plant(
     build of the file printed them. A rule starts from SI, so the plant
     is put here as the SI record that maps to it through the fake's
     scales, gear and count; the fields are the ones both compute."""
-    rust = {"r_q12": 13804, "ke_vpc_q": 819, "recip_ke_q": 5120, "b_i_q313": 819, "fric_fc_counts": 20,
+    rust = {"r_q12": 13804, "ke_vpc_q412": 819, "recip_ke_q610": 5120, "b_i_q313": 819, "fric_fc_counts": 20,
             "fric_fv_q016": 66, "j_ff_q88": 2560, "l1_q016": 8600, "l2_q88": 3165, "l3_q88": 247}
     # rig_plant(): r_vpc, ke_vpc, fc, fv, b, f_med; BwTargets::default().f_o is the policy's 15 Hz
     r_vpc, ke_vpc, fc, fv, b, f_med = 3.37, 0.2, 20.0, 0.001, 0.1, 2010.0
@@ -2842,14 +2847,14 @@ def test_the_rules_reproduce_the_firmware_repos_synthesis_on_its_own_test_plant(
 
 def test_the_bench_pairs_block_is_what_its_record_gives_on_its_table():
     pair = postable.default_pair()
-    doc = cn.of_record(pair)
+    doc = cn.renamed(cn.of_record(pair))
     f = doc["fields"]
     c = cn.Context(pair)
     cn.table_of(c, doc, cn.slots_of(c, doc))
     # field: (what the servo held before the set, what its rule gives from the results of record, the rule's band)
     block_of_record = {
-        "r_q12": (4541, 3725, [3717, 3740]), "recip_ke_q": (11817, 13315, [13233, 13399]),
-        "ke_vpc_q": (355, 315, [313, 317]), "b_i_q313": (2657, 2434, [2213, 2672]),
+        "r_q12": (4541, 3725, [3717, 3740]), "recip_ke_q610": (11817, 13315, [13233, 13399]),
+        "ke_vpc_q412": (355, 315, [313, 317]), "b_i_q313": (2657, 2434, [2213, 2672]),
         "fric_fc_counts": (100, 43, [42, 43]), "fric_fv_q016": (289, 947, [924, 969]),
         "j_ff_q88": (789, 862, [785, 948]), "l1_q016": (8640, 8640, None), "l2_q88": (3180, 3180, None),
         "l3_q88": (77, 84, [77, 92])}
@@ -2860,7 +2865,7 @@ def test_the_bench_pairs_block_is_what_its_record_gives_on_its_table():
         # the set of record binds every field of the block at what its rule gives, none held: the two whose
         # release was benched and kept, and the rest by the release of their holds
         assert (f[name]["value"], f[name].get("would_be"), "held" in f[name]) == (gives, None, False), name
-        if name not in ("fric_fv_q016", "ke_vpc_q"):
+        if name not in ("fric_fv_q016", "ke_vpc_q412"):
             # what the servo held is what the reference rung ran on
             assert ran[name] == stored, name
         # measured, but for the observer's three: bound at the policy's bandwidth, they are the policy's
@@ -2934,13 +2939,13 @@ def test_the_protection_rules_bind_in_a_build_that_names_them(first, tmp_path):
         "value": 9000, "class": "policy", "rule": "cutoff.policy", "rule_rev": 1, "unit": "cC", "q": 0,
         "pos_unit": 0, "inputs": ["policy:cutoff_c"], "protection": {"looser": "up"}}
     # the collision trip is off by the policy, which is the field's largest value: a level has no rule yet
-    off, _ = cn.build(PAIR, doc, protection=["stall_tau_trip_counts"], root=tmp_path, registry=BOARD_REG)
-    assert moved_hashes(doc, off) == ["protection"] and off["fields"]["stall_tau_trip_counts"] == {
+    off, _ = cn.build(PAIR, doc, protection=["collision_trip_counts"], root=tmp_path, registry=BOARD_REG)
+    assert moved_hashes(doc, off) == ["protection"] and off["fields"]["collision_trip_counts"] == {
         "value": 65535, "class": "policy", "rule": "stall_tau_trip.policy", "rule_rev": 1, "unit": "ccounts", "q": 0,
         "pos_unit": 0, "inputs": ["policy:collision_trip"], "protection": {"looser": "up"}}
     level = context(tmp_path, policy={"collision_trip": 900})
     with pytest.raises(ValueError, match="policy.json: collision_trip is 900: the collision trip is `off`"):
-        cn.evaluate(cn.rule_of(level, "stall_tau_trip_counts"), level)
+        cn.evaluate(cn.rule_of(level, "collision_trip_counts"), level)
     inputs(tmp_path, policy=BLOCK_POLICY)
     # on a servo that holds a higher one it protects more: its install names it, and not to loosen
     state = {"fields": {**{n: e["value"] for n, e in hot["fields"].items()}, "cutoff_cc": 10000}}
@@ -3045,10 +3050,10 @@ def test_a_deviation_moves_the_protection_fields_of_one_step_and_releases_its_ho
 
 
 def of_the_bench_pair():
-    """(the bench pair's set of record, a Context on its table, its
-    board)."""
+    """(the bench pair's set of record under today's names, a Context on
+    its table, its board)."""
     pair = postable.default_pair()
-    doc = cn.of_record(pair)
+    doc = cn.renamed(cn.of_record(pair))
     c = cn.Context(pair)
     cn.table_of(c, doc, cn.slots_of(c, doc))
     return doc, c, boards.BOARDS[pair.partition("__")[2]]
@@ -3060,9 +3065,10 @@ REFERENCE = "14a-set-of-record"     # the rung of record that ran on what the se
 def ran_on():
     """The fields of the state the reference rung ran on, run 1: what
     the servo held of every field a release or a protection step has
-    since bound at another value."""
+    since bound at another value, by today's names."""
     folder = results.ROOT / "telemetry" / postable.default_pair() / "scorecard" / REFERENCE
-    return json.loads((folder / "run-1" / "servo.json").read_text())["fields"]
+    fields = json.loads((folder / "run-1" / "servo.json").read_text())["fields"]
+    return {cn.RENAMED.get(n, n): v for n, v in fields.items()}
 
 
 def as_held(doc, names):
@@ -3117,9 +3123,9 @@ def test_the_bench_pairs_current_limits_are_the_ma_they_were_typed_for_at_the_me
     assert more == {"yield_current_counts": 105.7, "stall_release_counts": 37.9, "oc_trip_counts": 51.1}
     assert policy["why"]["oc_trip_ma"].startswith("a wiring or bridge fault detector")
     # the collision trip is off, no current: the policy says so, and off is the field's largest value
-    e = cn.evaluate(cn.rule_of(c, "stall_tau_trip_counts"), c)
+    e = cn.evaluate(cn.rule_of(c, "collision_trip_counts"), c)
     assert (e["value"], e["class"], e["inputs"]) == (65535, "policy", ["policy:collision_trip"])
-    assert {k: f["stall_tau_trip_counts"][k] for k in ("value", "class", "rule")} == {
+    assert {k: f["collision_trip_counts"][k] for k in ("value", "class", "rule")} == {
         "value": 65535, "class": "policy", "rule": "stall_tau_trip.policy"}
 
 
@@ -4361,8 +4367,8 @@ def before_the_releases(doc):
     and UNDERVOLT_STEP) back at the values the rung ran on, the ones it
     added (ADDED) out, and the ones it named otherwise since (RENAMED) by
     their old names."""
-    plant = list(json.loads((DEVIATIONS / "plant-as-held.json").read_text())["pins"])
-    steps = [n for path in sorted(DEVIATIONS.glob("protection-*.json"))
+    plant = [cn.RENAMED.get(n, n) for n in json.loads((DEVIATIONS / "plant-as-held.json").read_text())["pins"]]
+    steps = [cn.RENAMED.get(n, n) for path in sorted(DEVIATIONS.glob("protection-*.json"))
              for n in json.loads(path.read_text())["release"]]
     ran = ran_on()
     scale = doc["scales"][cn.CURRENT]["value"]
@@ -4436,14 +4442,14 @@ def test_an_install_of_the_set_of_record_over_the_set_before_its_releases_names_
 SIDES = {
     "plant-as-held": {
         "i_kp_q88": [289, 275], "i_ki_q412": [1176, 1580], "i_kaw_q412": [2352, 3160], "j_ff_q88": [862, 789],
-        "l3_q88": [84, 77], "r_q12": [3725, 4541], "recip_ke_q": [13315, 11817], "b_i_q313": [2434, 2657],
+        "l3_q88": [84, 77], "r_q12": [3725, 4541], "recip_ke_q610": [13315, 11817], "b_i_q313": [2434, 2657],
         "fric_fc_counts": [43, 100], "r0_q12": [3725, 0], "ke_uvs_per_rad": [1159, 0]},
     "current-gains-as-held": {"i_kp_q88": [289, 275], "i_ki_q412": [1176, 1580], "i_kaw_q412": [2352, 3160]},
-    "ke-as-held": {"recip_ke_q": [13315, 11817]},
+    "ke-as-held": {"recip_ke_q610": [13315, 11817]},
     "model-block-as-held": {"b_i_q313": [2434, 2657], "j_ff_q88": [862, 789], "l3_q88": [84, 77]},
     "friction-as-held": {"fric_fc_counts": [43, 100]},
     "r-as-held": {"r_q12": [3725, 4541]},
-    "emf-pair-as-held": {"r_q12": [3725, 4541], "recip_ke_q": [13315, 11817]},
+    "emf-pair-as-held": {"r_q12": [3725, 4541], "recip_ke_q610": [13315, 11817]},
     "current-loop-500hz": {"i_kp_q88": [289, 144], "i_ki_q412": [1176, 588], "i_kaw_q412": [2352, 1176]},
     "current-loop-1500hz": {"i_kp_q88": [289, 433], "i_ki_q412": [1176, 1764], "i_kaw_q412": [2352, 3528]},
     "observer-10hz": {"l1_q016": [8640, 5894], "l2_q88": [3180, 1446], "l3_q88": [84, 25]},
@@ -4461,6 +4467,9 @@ def test_a_deviation_of_the_session_is_one_change_of_the_plant_over_the_set_of_r
     doc, _, _ = of_the_bench_pair()
     f, policy = doc["fields"], json.loads((results.ROOT / cn.FOLDER / cn.POLICY).read_text())
     file = json.loads((DEVIATIONS / f"{name}.json").read_text())
+    # a deviation of record names a field as the table did then, which a build reads under today's name
+    if "pins" in file:
+        file["pins"] = {cn.RENAMED.get(n, n): pin for n, pin in file["pins"].items()}
     if name == "plant-as-held":
         # the plant as the board held it pins a record the firmware no longer names, the cold resistance, which
         # r_q12 holds at 25 C now: it is history, the A/B it ran, and no rung runs on it again
@@ -4862,7 +4871,7 @@ def test_the_default_policys_rules_give_the_records_numbers_on_its_measured_inpu
 
 def test_a_build_on_the_default_moves_the_rates_and_holds_what_has_no_result():
     pair = postable.default_pair()
-    record = cn.of_record(pair)
+    record = cn.renamed(cn.of_record(pair))
     plant_side, notes = cn.build(pair, record, default=True)
     assert plant_side["inputs"]["default"] == {"file": "stages/5-closed-loop/calibration/default-policy.json",
                                                "sha1": sc.file_sha1(results.ROOT / cn.FOLDER / cn.DEFAULT)}

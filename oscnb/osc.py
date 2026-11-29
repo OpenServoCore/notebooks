@@ -205,6 +205,12 @@ def flash(image, rate=FLASH_RATE):
     return last
 
 
+# The two speed fields under the table's later names, each to the column
+# name a capture carried before: a recording holds either, and a reader
+# takes both as the earlier one.
+EARLIER = {"omega_hat_q16": "omega_hat_cps", "bench_omega_ref_q16": "omega_ref_cps"}
+
+
 def row(spans):
     """A TEL row as `osc-lab` takes it, `addr+len` joined by `,`, placed by
     the servo's own descriptor: each span a field name, or a (first, last)

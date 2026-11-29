@@ -1361,14 +1361,14 @@ def test_a_deviation_naming_a_field_an_image_lacks_is_refused_on_that_side_befor
     """A deviation that pins a field only the newer image has: the side
     on that image runs on it, the side on the older image is refused by
     the install, the field named."""
-    ab_bench["descriptors"]["b.bin"] = with_field(synth.Moving, "recip_ke_q", "r_bemf_q12", 0x84, 17000)
-    f = deviation(tmp_path, "bemf", recip_ke_q=12000, r_bemf_q12=16500)
+    ab_bench["descriptors"]["b.bin"] = with_field(synth.Moving, "recip_ke_q610", "r_bemf_q12", 0x84, 17000)
+    f = deviation(tmp_path, "bemf", recip_ke_q610=12000, r_bemf_q12=16500)
     a, b = sc.ab(side(ab_bench, "20-a", "a"), side(ab_bench, "20-b", "b", deviation=f), rounds=1,
                  servo=SERVO, board=BOARD)
     assert events(bus) == [("flash", "a.bin"), ("capture", "20-a", "run-1", 40212), ("flash", "b.bin"),
-                           ("set", "recip_ke_q", "12000"), ("set", "r_bemf_q12", "16500"),
+                           ("set", "recip_ke_q610", "12000"), ("set", "r_bemf_q12", "16500"),
                            ("capture", "20-b", "run-1", 40212), ("run", "reboot")]
-    assert rung_json(b)["deviation"]["fields"] == {"recip_ke_q": [11817, 12000], "r_bemf_q12": [None, 16500]}
+    assert rung_json(b)["deviation"]["fields"] == {"recip_ke_q610": [11817, 12000], "r_bemf_q12": [None, 16500]}
     assert constants(b, 1)["fields"]["r_bemf_q12"] == 16500 and "r_bemf_q12" not in constants(a, 1)["fields"]
     bus["servo"].log.clear()
     with pytest.raises(SystemExit) as e:
@@ -2246,13 +2246,16 @@ GONE = {"plant-as-held": "the pins of {}: the firmware names no r0_q12"}
 
 def test_every_deviation_of_record_derives_from_the_set_of_record_and_moves_what_it_names_alone():
     pair = sc.pair_of(SERVO, BOARD)
-    base = cn.of_record(pair)
+    base = cn.renamed(cn.of_record(pair))
     files = sorted((results.ROOT / "stages" / sc.STAGE / "scorecard" / "deviations").glob("*.json"))
     assert {f.stem for f in files} >= {"motor-r", "motor-model"} and {f.stem for f in files} > {
         *OVERTAKEN, *SWEEP_SIDES, *OVER, *GONE}
     for f in files:
         dev = json.loads(f.read_text())
         pins, release, policy = dev.get("pins", {}), dev.get("release", []), dev.get("policy", {})
+        # a file of record names a field as the table did then, which a build reads under today's name
+        pins = {cn.RENAMED.get(n, n): pin for n, pin in pins.items()}
+        release = [cn.RENAMED.get(n, n) for n in release]
         assert dev["note"] and "/Users/" not in f.read_text() and "/home/" not in f.read_text(), f.name
         if f.stem in OVERTAKEN or f.stem in SWEEP_SIDES or f.stem in OVER or f.stem in GONE:
             continue
