@@ -3796,7 +3796,7 @@ def test_a_time_a_count_of_samples_a_choice_in_words_and_the_supply_terms_are_th
     c = context(tmp_path)
     c.registry = {**BOARD_REG, "board": {**BOARD_REG["board"], "rail_source_mohm": 1000}}
     assert cn.evaluate(cn.rule_of(c, "rail_fold_q8"), c)["value"] == raw(1000.0 / 248.0, 8)
-    # a board entry that copies no source from its board file gives the fold none
+    # a board entry that copies no source from its board config gives the fold none
     c.registry = {**BOARD_REG, "board": {**BOARD_REG["board"], "rail_source_mohm": None}}
     with pytest.raises(cn.Missing, match="the registry has no board rail_source_mohm"):
         cn.evaluate(cn.rule_of(c, "rail_fold_q8"), c)
@@ -3884,7 +3884,7 @@ def test_the_bench_pairs_decisions_are_bound_the_ones_the_servo_held_and_the_one
         assert f[name] == {**e, "protection": cn.protection_of(name)} and ran[name] == stored != gives, name
         assert key in policy["why"] and name not in policy["hold"], name
     assert set(moves) <= cn.PROTECTION
-    # the rail fold's slope is the shunt counts a rail count of sag gives through the source the board file
+    # the rail fold's slope is the shunt counts a rail count of sag gives through the source the board config
     # designs for, on the board's measured counts per A and rail counts per V, bound by a protection step of
     # its own over the value the reference rung ran on
     e = cn.evaluate(cn.rule_of(c, "rail_fold_q8"), c)

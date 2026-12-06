@@ -2208,7 +2208,7 @@ mod tests {
         );
     }
 
-    /// The board block holds the words the servo's board file states,
+    /// The board block holds the words the servo's board config states,
     /// osc-dev-v006's `board.toml` on the sim servo: the settle table with
     /// its zero fill, the NTC site as its code and the signed offset.
     #[test]
