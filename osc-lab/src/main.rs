@@ -21,7 +21,7 @@ use osc_client::BaudRate;
 #[derive(Parser, Debug)]
 #[command(
     name = "osc-lab",
-    about = "Raw captures from an osc-native servo through the osc-adapter."
+    about = "Raw captures from an OSC servo through the osc-adapter."
 )]
 struct Cli {
     #[command(flatten)]
