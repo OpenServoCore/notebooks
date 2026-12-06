@@ -1932,7 +1932,7 @@ def duty_max(c):
 # count through the measured chains: the ceiling it puts on the current
 # reaches zero at the board's rail floor (core
 # kernel/phases/loops/limits.rs update_rail). The source is a choice
-# the board file makes, so the field is of class `policy`.
+# the board config makes, so the field is of class `policy`.
 @rule("rail_fold_q8", "rail_fold.board", kind="u16", unit="ccounts/vcount", q=8, cls="policy",
       mirrors="core kernel/phases/loops/limits.rs update_rail, regions/config.rs rail_fold_q8")
 def rail_fold(c):

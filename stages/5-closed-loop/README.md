@@ -1216,8 +1216,8 @@ motor before it reaches a stop; it is interim with the angle, and the
 two are one step. The rail fold's slope is the shunt counts a rail
 count of sag gives through the source the board is designed for, 800
 mohm, about what a USB lead and its connectors add: the firmware board
-file's `rail_source_mohm`, copied into the board's entry in
-[oscnb/boards.py](../../oscnb/boards.py), a choice the board file makes,
+config's `rail_source_mohm`, copied into the board's entry in
+[oscnb/boards.py](../../oscnb/boards.py), a choice the board config makes,
 so the field is of class `policy`. A stiffer setting protects less, and
 it never acts on the 5 V bench supply. The 1430 the servo held is that
 source through the board's nominal parts. Through
@@ -1226,7 +1226,7 @@ is 1467, a steeper slope, which folds later, so its install is judged
 and named to loosen.
 
 The fold's floor is the board's, a constant of the image (the
-firmware board file's `rail_floor_mv`, 3.5 V on this board), and no
+firmware board config's `rail_floor_mv`, 3.5 V on this board), and no
 fault watches the supply. The floor stands on a bench record, the rail
 walk of 2026-11-14, kept as a dated file beside the set with its rows
 under `telemetry/<pair>/rail-walk/`: the supply stepped down and back up with

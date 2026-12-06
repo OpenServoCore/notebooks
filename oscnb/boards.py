@@ -10,7 +10,7 @@ and the firmware takes its constants from those; nothing measured is typed
 in here. Beside the nominal values an entry may carry a board's compiled
 firmware constants that a notebook replaying the image's integer arithmetic
 needs (the settle gain table and the bridge's shortest pulse). They are
-copied from the firmware's board file, named with the revisions they were
+copied from the firmware's board config, named with the revisions they were
 checked at, and are no measurement of record.
 
 Authority: every capture's meta.json carries a `sense` block read from the
@@ -66,10 +66,10 @@ class Board:
     # of drive width from the start, 1 past the table, the bridge's
     # shortest pulse, under which a drive is no pulse, and the supply's
     # source resistance the image seeds the rail fold's slope for. Copied
-    # from the board file for a notebook that replays the image's integers
+    # from the board config for a notebook that replays the image's integers
     # and for the rail fold's rule, and the record of the images historical
     # captures ran; a capture's `board` block is checked against them. None
-    # on a board whose board file is not copied here
+    # on a board whose board config is not copied here
     i_settle_start_ticks: int | None = None
     i_settle_q15: tuple | None = None
     bridge_min_ticks: int | None = None
