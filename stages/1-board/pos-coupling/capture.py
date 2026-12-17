@@ -37,7 +37,7 @@ import csv
 import sys
 import time
 
-from oscnb import bench, boards, capture, laps, osc, results
+from oscnb import bench, boards, capture, laps, osc, results, wiring
 
 LEVELS = [3.7, 5.0, 7.4]
 DUTIES = [10, 20, 40, 60, 80, 100]
@@ -61,6 +61,7 @@ if not POS_BAND[0] <= pos <= POS_BAND[1]:
     bench.power_down()
     raise SystemExit(f"pos reads {pos}, not the divider's {POS_BAND[0]} to {POS_BAND[1]}")
 print(f"pos reads {pos} at rest")
+wiring.check_load("RL dummy", wiring.load_ohm("bare"), inductive=True, out=out)
 row = osc.row(ROW)
 with open(out / "sweeps.csv", "w", newline="") as f, osc.Limit(laps.LIMIT_COUNTS):
     w = csv.writer(f, lineterminator="\n")

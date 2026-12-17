@@ -22,7 +22,7 @@ vdd: no meter. A rest stream at every level, no laps, and the chip's own 1.2 V
 """
 import sys
 
-from oscnb import b41t, bench, boards, capture, laps, osc
+from oscnb import b41t, bench, boards, capture, laps, osc, wiring
 
 NODES = {"load": "across the bare load, MOT_A to MOT_B", "tap_a": "MOT_A to GND",
          "rail": "VSYS to GND", "rail-fine": "VSYS to GND", "vdd": "no meter"}
@@ -40,6 +40,7 @@ if node == "vdd":
     import csv, time
     capture.prompt("Bare load on the motor terminals, no meter.")
     bench.power_up(LEVELS[0] + bench.DIODE_V)
+    wiring.check_load("bare load", wiring.load_ohm("bare"), out=out)
     bench.record_vref(out)
     with open(out / "levels.csv", "w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
@@ -57,23 +58,31 @@ elif node == "rail-fine":
     lo, hi = FINE_RANGE_V
     points = [round(lo + k * FINE_STEP_V, 3) for k in range(int(round((hi - lo) / FINE_STEP_V)) + 1)]
     bench.power_up(points[0] + bench.DIODE_V)
+    wiring.check_load("bare load", wiring.load_ohm("bare"), out=out)
     bench.record_vref(out)
-    with b41t.Meter() as meter, meter.log(out / "dmm.csv", expect="DC V"), open(out / "levels.csv", "w", newline="") as f:
-        w = csv.writer(f, lineterminator="\n")
-        w.writerow(["k", "load", "volts_set", "dps_read", "t_set", "t_start", "t_end", "folder"])
-        for k, v in enumerate(points):
-            t_set = time.time()
-            dps_read = bench.set_volts(v + bench.DIODE_V, hold_s=FINE_HOLD_S)
-            t0 = time.time()
-            osc.sweep(out / f"rest-{v:.2f}V", ["5@50"], baseline_ms=FINE_REST_MS, rest_ms=200, dirs="fwd",
-                      tel_chunks=osc.CHUNKS_REST)
-            w.writerow([k, "none", f"{v:.2f}", f"{dps_read:.3f}", f"{t_set:.3f}", f"{t0:.3f}", f"{time.time():.3f}", f"rest-{v:.2f}V"])
-            f.flush()
-            print(f"{k + 1}/{len(points)}: DPS {dps_read:.3f} V for a rail near {v:.2f} V")
+    with b41t.Meter() as meter:
+        wiring.check_meter_function(meter, "DC V")
+        with meter.log(out / "dmm.csv", expect="DC V"), open(out / "levels.csv", "w", newline="") as f:
+            w = csv.writer(f, lineterminator="\n")
+            w.writerow(["k", "load", "volts_set", "dps_read", "t_set", "t_start", "t_end", "folder"])
+            for k, v in enumerate(points):
+                t_set = time.time()
+                dps_read = bench.set_volts(v + bench.DIODE_V, hold_s=FINE_HOLD_S)
+                t0 = time.time()
+                osc.sweep(out / f"rest-{v:.2f}V", ["5@50"], baseline_ms=FINE_REST_MS, rest_ms=200, dirs="fwd",
+                          tel_chunks=osc.CHUNKS_REST)
+                w.writerow([k, "none", f"{v:.2f}", f"{dps_read:.3f}", f"{t_set:.3f}", f"{t0:.3f}", f"{time.time():.3f}", f"rest-{v:.2f}V"])
+                f.flush()
+                print(f"{k + 1}/{len(points)}: DPS {dps_read:.3f} V for a rail near {v:.2f} V")
 else:
     capture.prompt(f"Bare load on the motor terminals. DMM on DC V, {NODES[node]}, Bluetooth on.")
     bench.power_up(LEVELS[0] + bench.DIODE_V)
-    with b41t.Meter() as meter, meter.log(out / "dmm.csv", expect="DC V"), osc.Limit(laps.LIMIT_COUNTS):
-        laps.run(out, LEVELS, "bare")
+    with b41t.Meter() as meter:
+        wiring.check_meter_function(meter, "DC V")
+        # across the load the meter reads the drive, so the check reads its sign too
+        wiring.check_load("bare load", wiring.load_ohm("bare"), meter=meter if node == "load" else None,
+                          expect="DC V", out=out)
+        with meter.log(out / "dmm.csv", expect="DC V"), osc.Limit(laps.LIMIT_COUNTS):
+            laps.run(out, LEVELS, "bare")
 bench.power_down()
 print("wrote", out)
