@@ -16,10 +16,11 @@ time each wiring went on and each part began.
 - `laps/`, `levels.csv`: DC laps at 100 % on a 3.7 and a 4.2 V rail, both
   directions. At 100 % the bridge stops switching and the inductance drops
   out, so the laps give the dummy's DC resistance.
-- `bursts-slow/`, `bursts-fast/`: `osc-lab burst` at 25 and 40 % on a 5 V
-  rail, both signs, five repeats each, the shunt and both taps interleaved,
-  one set per decay mode.
-- `sweep-slow/`, `sweep-fast/`: 25 and 40 % with the 100 % rung as the
+- `bursts-slow/`: `osc-lab burst` at 25 and 40 % on a 5 V
+  rail, both signs, five repeats each, the shunt and both taps interleaved.
+  The firmware drives slow decay only, so a capture holds no fast-decay
+  set, and the fast-decay text below describes board D's capture.
+- `sweep-slow/`: 25 and 40 % with the 100 % rung as the
   control, both directions, 150 ms a rung on a 5 V rail. The row carries the
   trough shunt beside the crest samples, the steady state the bursts end
   before.
@@ -100,13 +101,12 @@ for name, load in WIRINGS:
         laps.run(out / name, LAP_LEVELS, name)
         dps_read, vsys = bench.set_vsys(LEVEL)
         print(f"{name}: VSYS {LEVEL} V, rail reads {vsys:.3f} V, DPS {dps_read:.3f} V")
-        for decay in ("slow", "fast"):
-            marks.mark(f"{name}/bursts-{decay}")
-            osc.bursts(out / name / f"bursts-{decay}", DUTIES, repeats=REPEATS, chans="diff", decay=decay)
-        for decay in ("slow", "fast"):
-            marks.mark(f"{name}/sweep-{decay}")
-            osc.sweep(out / name / f"sweep-{decay}", LADDER, window_ms=150, baseline_ms=1000, rest_ms=500,
-                      dirs="both", decay=decay, tel_chunks=ROW)
+        # the firmware drives slow decay only
+        marks.mark(f"{name}/bursts-slow")
+        osc.bursts(out / name / "bursts-slow", DUTIES, repeats=REPEATS, chans="diff")
+        marks.mark(f"{name}/sweep-slow")
+        osc.sweep(out / name / "sweep-slow", LADDER, window_ms=150, baseline_ms=1000, rest_ms=500,
+                  dirs="both", tel_chunks=ROW)
     marks.mark(f"{name}/done")
 marks.close()
 bench.power_down()

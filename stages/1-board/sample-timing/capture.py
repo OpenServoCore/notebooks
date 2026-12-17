@@ -1,6 +1,6 @@
 """Stage 1, sample-timing: where the crest samples land in a short drive
 window, and from which duty each channel reads the drive honestly. A duty
-ladder on the bare load in both directions and both decay modes, with the
+ladder on the bare load in both directions under slow decay, with the
 100 % rung as the control, then free-running ADC bursts that draw the
 current and the terminals inside one PWM period, then the slow ladder and
 the bursts again on a 1S rail. Needs the board on the DPS, the bare load and
