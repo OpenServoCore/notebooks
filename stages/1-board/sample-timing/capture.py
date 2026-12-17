@@ -8,7 +8,7 @@ the `osc-bus` and `osc-lab` tools; no meter.
 
   uv run python stages/1-board/sample-timing/capture.py [N]    writes telemetry/<board>/sample-timing/capture-N
 """
-from oscnb import bench, boards, capture, laps, osc
+from oscnb import bench, boards, capture, laps, osc, wiring
 
 VOLTS = 7.4
 VOLTS_1S = 3.7
@@ -20,6 +20,7 @@ capture.prompt("Bare load on the motor terminals, nothing else on them.")
 bench.power_up(VOLTS + bench.DIODE_V)
 dps_read, vsys = bench.set_vsys(VOLTS)
 print(f"VSYS {VOLTS} V: rail reads {vsys:.3f} V, DPS {dps_read:.3f} V")
+wiring.check_load("bare load", wiring.load_ohm("bare"), out=out)
 with osc.Limit(laps.LIMIT_COUNTS):
     # the firmware drives slow decay only
     osc.sweep(out / "ladder-slow", LADDER, window_ms=150, baseline_ms=1000, rest_ms=500, dirs="both")

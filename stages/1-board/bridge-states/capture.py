@@ -67,7 +67,7 @@ The resistor takes 3.5 W on a 4.2 V lap and 4.9 W on the 100 % rung at 5 V,
 under its 12 W. The inductors carry at most about 1 A, against the 3.5 A
 where their inductance has fallen to 380 uH.
 """
-from oscnb import bench, boards, capture, laps, osc, results
+from oscnb import bench, boards, capture, laps, osc, results, wiring
 
 LAP_LEVELS = [3.7, 4.2]
 LEVEL = 5.0
@@ -95,6 +95,7 @@ for name, load in WIRINGS:
         # a DPS step down resets the board, so it steps before the hands go on the terminals
         bench.set_vsys(LAP_LEVELS[0])
         capture.prompt(f"Rewire to MOT_A -> {load} -> MOT_B, the bridge off and the rail at {LAP_LEVELS[0]} V.")
+    wiring.check_load(f"{name} wiring", wiring.load_ohm("bare"), inductive=name != "r", out=out)
     marks.mark(f"{name}/wired")
     with osc.Limit(laps.LIMIT_COUNTS):
         marks.mark(f"{name}/laps")

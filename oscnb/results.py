@@ -17,6 +17,7 @@ nothing", which is an empty `inputs`.
 """
 import hashlib
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -117,9 +118,30 @@ def _plain(value):
 def rel(p):
     """`p` relative to the repo root, the form every notebook prints and the
     result files carry; an absolute path says where one machine keeps the
-    repo and belongs in no output."""
+    repo and belongs in no output. A dataset folder under a `telemetry/`
+    entry that is a symlink to data kept elsewhere is named through the
+    link, also when `p` was resolved past it. A path outside the repo
+    raises ValueError."""
     p = Path(p)
-    return p.resolve().relative_to(ROOT) if p.is_absolute() else p
+    if not p.is_absolute():
+        return p
+    for candidate in (Path(os.path.abspath(p)), p.resolve()):
+        if candidate.is_relative_to(ROOT):
+            return candidate.relative_to(ROOT)
+    real = p.resolve()
+    for link in _telemetry_links():
+        target = link.resolve()
+        if real.is_relative_to(target):
+            return link.relative_to(ROOT) / real.relative_to(target)
+    raise ValueError(f"{p} is not inside the repo {ROOT}")
+
+
+def _telemetry_links():
+    """The symlinks among `telemetry/<group>` and `telemetry/<group>/<experiment>`."""
+    tele = ROOT / "telemetry"
+    if not tele.is_dir():
+        return []
+    return [q for pattern in ("*", "*/*") for q in sorted(tele.glob(pattern)) if q.is_symlink()]
 
 
 def path(stage, experiment, pair=None):

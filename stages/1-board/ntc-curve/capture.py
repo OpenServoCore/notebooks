@@ -17,7 +17,7 @@ import sys
 import threading
 import time
 
-from oscnb import b41t, bench, boards, capture, osc
+from oscnb import b41t, bench, boards, capture, osc, wiring
 
 VOLTS = 7.4
 POLL_S = 2.0
@@ -42,20 +42,22 @@ capture.prompt("Thermocouple tip taped to the board next to the NTC, DMM on temp
                "Board on the heater, heater off.")
 bench.power_up(VOLTS + bench.DIODE_V)
 stop = threading.Event()
-with b41t.Meter() as meter, meter.log(out / "dmm.csv", expect="C"):
-    marks = capture.Marks(out)
-    t = threading.Thread(target=poll, args=(out / "ntc.csv", stop), daemon=True)
-    t.start()
-    for p in PLATEAUS:
-        marks.mark(p)
-        hint = {"room": "Logging at room. Set the heater to about 45 C.",
-                "warm": "Press Enter when the thermocouple has settled. Then set the heater to about 60 C.",
-                "hot": "Press Enter when it has settled again. Then switch the heater off.",
-                "room again": "Press Enter when the board is back near room."}[p]
-        capture.prompt(hint)
-    marks.mark("end")
-    marks.close()
-    stop.set()
-    t.join()
+with b41t.Meter() as meter:
+    wiring.check_meter_function(meter, "C")
+    with meter.log(out / "dmm.csv", expect="C"):
+        marks = capture.Marks(out)
+        t = threading.Thread(target=poll, args=(out / "ntc.csv", stop), daemon=True)
+        t.start()
+        for p in PLATEAUS:
+            marks.mark(p)
+            hint = {"room": "Logging at room. Set the heater to about 45 C.",
+                    "warm": "Press Enter when the thermocouple has settled. Then set the heater to about 60 C.",
+                    "hot": "Press Enter when it has settled again. Then switch the heater off.",
+                    "room again": "Press Enter when the board is back near room."}[p]
+            capture.prompt(hint)
+        marks.mark("end")
+        marks.close()
+        stop.set()
+        t.join()
 bench.power_down()
 print("wrote", out)
