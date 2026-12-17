@@ -37,12 +37,21 @@ def dropout_rows(i_over_zero, ref=None):
     return x < DROPOUT_FRAC * (x.mean() if ref is None else np.asarray(ref, float))
 
 
+def read_meta(folder):
+    """The `meta.json` of a recording or a burst folder."""
+    meta = json.loads((Path(folder) / "meta.json").read_text())
+    # a recording names its decay only from when the bridge could drive
+    # either one; with no `decay` key it drove slow decay
+    meta.setdefault("decay", "slow")
+    return meta
+
+
 def load(folder, board=None, wide_codes=False):
     """(frame, meta) of one recording. With a board, its sense block is checked.
     With `wide_codes` the raw pot code is kept as `pos_raw` and `pos` carries
     the ADC's wide-code step of the board the meta names (`widecodes.compensated`)."""
     folder = Path(folder)
-    meta = json.loads((folder / "meta.json").read_text())
+    meta = read_meta(folder)
     df = pd.read_csv(folder / "sweep.csv")
     if board is not None:
         board.check_meta(meta, str(folder))
@@ -74,6 +83,26 @@ def baseline(df):
     """The torque-off segment's second half, after anything the arm disturbed."""
     b = df[df["seg"] == 0]
     return b.iloc[len(b) // 2:]
+
+
+def boot_vref(folder, first=None):
+    """(counts, stand_in): the chip's 1.2 V reference as the servo read it at
+    boot for the pass in `folder`, VDD's one reading. The capture keeps it as
+    `vref_raw.txt`, and `stand_in` is None. A capture from before that file
+    has none, and the vref_raw mean over the torque-off baseline of the pass's
+    first recording in run order stands in: `first`, or the folder of the
+    first row of the pass's `levels.csv`. `stand_in` is that recording. A
+    reading taken in a row carries leftover charge from the conversion before
+    it, which the boot reading avoids, so a stand-in carries it too."""
+    folder = Path(folder)
+    kept = folder / "vref_raw.txt"
+    if kept.exists():
+        return float(kept.read_text().split()[0]), None
+    if first is None:
+        table = pd.read_csv(folder / "levels.csv").sort_values("t_start")
+        first = folder / table["folder"].iloc[0]
+    df, _ = load(first)
+    return float(baseline(df)["vref_raw"].mean()), Path(first)
 
 
 def rest_zeros(df):

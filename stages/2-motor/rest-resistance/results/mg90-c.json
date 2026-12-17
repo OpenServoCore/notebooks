@@ -1,10 +1,21 @@
 {
   "capture": "telemetry/mg90-c__dev-v006-2A-D/rest-resistance/capture-1",
   "notes": "the second motor through the same cells: the stall pass alone, 100 % laps of 300 ms into the rotor locked at twelve holes 30 degrees apart, rails [3.3, 3.7, 4.2] V, direction +1 then -1 a second later, one bar seat shared with inductance/capture-1 so hole k is the same rotor angle there; current and terminal volts through the stage 1 current-scale and terminal-chain results; each lap read as V/I at the drive's first row by a line through V/I over 60 ms to the end extrapolated back; r_term_* is that V/I on the direction +1 laps at the graded levels (3.7 and 4.2 V), per hole the mean of the two, the brush drop included, median over the holes with the range over the holes as the bounds; direction -1 starts warm from the +1 lap and is reported apart; the 3.3 V level enters no number; r_stall_graded_lines_ohm and v0_graded_lines_v are the slope and intercept of the line V = V0 + R I through each hole's two graded +1 laps at the start, median with the range over the holes; v0_mean_v is their mean and standard error widened either way by the most the stage 1 resistor laps' V/I step between 3.7 and 4.2 V moves it; the all-rails lines carry the 3.3 V point as read and over the stage 1 factor; direction_gap_offset_ohm's bounds are two standard errors; copper_tau_s's low bound holds a fifth of the rise in the iron through the rest, its high bound is the no-floor read a standard error up; the copper's temperature is not measured, board_ntc_c is the board's; left out against mg90-b's file: r_stall_ohm and v0_brush_v, whose bounds are the bracket the speed-torque run-ups and the meter's route set and neither was read on mg90-c; the run-up keys r_runup_ohm, r_runup_amps, v0_runup_lever_v, j_runup_kg_m2 and runup_rise_tau_us, which take the inertia through a back-EMF constant from a mg90-c bemf-coast result that does not exist yet; the ohms keys r_ohms_median_ohm, r_ohms_by_hole, ohms_lead_zero_ohm, ohms_room_c1_c, ohms_room_c2_c and room_c, since the meter's route was not run on mg90-c; and hole_map_body_* and hole_map_angle_*, the one-body split, not run in this section",
+  "inputs": {
+    "stages/0-instruments/dmm/results.json": "a3b5111749ecbdac451724e0e83c6f0a47e20ec1",
+    "stages/0-instruments/thermocouple/results.json": "6795f0a500f47d287cd45cdb3555f9e4a5bd83d8",
+    "stages/1-board/bridge-states/results/dev-v006-2A-D.json": "d5e050edaf991630ba778cb78f44f3073b8f40cb",
+    "stages/1-board/current-scale/results/dev-v006-2A-D.json": "ba68ee878f8feb821eeab9f33685110b3f092eb3",
+    "stages/1-board/sample-timing/results/dev-v006-2A-D.json": "6de39d5aa7818cba119048a5ef59028760a03420",
+    "stages/1-board/terminal-chain/results/dev-v006-2A-D.json": "03b5083968d818c925ac7acf18090cfab71211e8",
+    "stages/2-motor/bemf-coast/results/mg90-b.json": "3be9f984984e844c472a0a85db76c02bd6b25a3e",
+    "stages/2-motor/no-load-current/results/mg90-b.json": "2c84c48a9cb2bc5408023082eb26b013939e08ca",
+    "stages/2-motor/speed-torque/results/mg90-b.json": "ae425772aeed71b14f8d343b0fc2278c52587512"
+  },
   "r_term_median_ohm": {
-    "value": 4.402044352465747,
-    "lo": 4.283051314067713,
-    "hi": 4.43908076650985,
+    "value": 4.402044352465751,
+    "lo": 4.283051314067715,
+    "hi": 4.4390807665098535,
     "unit": "ohm"
   },
   "r_term_by_hole": [
@@ -36,13 +47,13 @@
     4.5029
   ],
   "r_term_angle_pct": {
-    "value": 3.5444770644970647,
-    "lo": -2.7031312924273965,
+    "value": 3.544477064497087,
+    "lo": -2.7031312924274187,
     "hi": 0.8413457720696682,
     "unit": "%"
   },
   "r_term_lap_scatter_pct": {
-    "value": 0.2372921791925957,
+    "value": 0.23729217919259082,
     "lo": null,
     "hi": null,
     "unit": "%"
@@ -54,91 +65,91 @@
     "unit": "A"
   },
   "r_stall_graded_lines_ohm": {
-    "value": 4.5019031970841565,
-    "lo": 4.278886476929529,
-    "hi": 5.077292407218243,
+    "value": 4.501903197084145,
+    "lo": 4.278886476929545,
+    "hi": 5.077292407218236,
     "unit": "ohm"
   },
   "v0_graded_lines_v": {
-    "value": -0.07616370616372103,
-    "lo": -0.639365493672734,
-    "hi": 0.07093986316741122,
+    "value": -0.07616370616370974,
+    "lo": -0.6393654936727259,
+    "hi": 0.07093986316740211,
     "unit": "V"
   },
   "v0_mean_v": {
-    "value": -0.11150033252574465,
-    "lo": -0.31690819449047036,
-    "hi": 0.09390752943898109,
+    "value": -0.11150033252574267,
+    "lo": -0.3169081944904797,
+    "hi": 0.09390752943899436,
     "unit": "V"
   },
   "v0_all_rails_v": {
-    "value": 0.17407253975799708,
-    "lo": -0.0090666337519763,
-    "hi": 0.21505041323393612,
+    "value": 0.17407253975799725,
+    "lo": -0.009066633751972968,
+    "hi": 0.21505041323393378,
     "unit": "V"
   },
   "v0_all_rails_scaled_v": {
-    "value": -0.3986685810887781,
-    "lo": -0.6615190222083023,
-    "hi": -0.3169001203997433,
+    "value": -0.39866858108878067,
+    "lo": -0.6615190222082987,
+    "hi": -0.3169001203997456,
     "unit": "V"
   },
   "r_stall_all_rails_ohm": {
-    "value": 4.211559061817274,
-    "lo": 4.106264206364662,
-    "hi": 4.322933909215232,
+    "value": 4.21155906181728,
+    "lo": 4.106264206364668,
+    "hi": 4.32293390921523,
     "unit": "ohm"
   },
   "direction_gap_pct": {
-    "value": 1.2306672344526952,
-    "lo": 0.17871665511327772,
-    "hi": 3.63984860407246,
+    "value": 1.2306672344526899,
+    "lo": 0.17871665511327764,
+    "hi": 3.639848604072394,
     "unit": "%"
   },
   "direction_gap_kept": {
-    "value": 0.49069641117003426,
-    "lo": 0.46607007710102705,
-    "hi": 0.5153227452390415,
+    "value": 0.4906964111700346,
+    "lo": 0.46607007710102827,
+    "hi": 0.515322745239041,
     "unit": ""
   },
   "direction_gap_offset_ohm": {
-    "value": -0.04517653740989937,
-    "lo": -0.06292166060289234,
-    "hi": -0.0274314142169064,
+    "value": -0.04517653740989776,
+    "lo": -0.06292166060288945,
+    "hi": -0.027431414216906057,
     "unit": "ohm"
   },
   "copper_tau_s": {
-    "value": 1.404633169233885,
-    "lo": 0.9878179664187284,
-    "hi": 1.5083823412693662,
+    "value": 1.4046331692338863,
+    "lo": 0.9878179664187295,
+    "hi": 1.508382341269364,
     "unit": "s"
   },
   "warming_pct_per_j": {
-    "value": 3.4391362003192363,
-    "lo": 2.2227403440618296,
-    "hi": 6.5942761103531415,
+    "value": 3.4391362003192154,
+    "lo": 2.222740344061787,
+    "hi": 6.594276110353174,
     "unit": "%/J"
   },
   "copper_heat_capacity_max_j_per_c": {
-    "value": 0.1130414349315606,
+    "value": 0.11304143493156128,
     "lo": null,
     "hi": null,
     "unit": "J/C"
   },
   "copper_mass_max_g": {
-    "value": 0.2936141167053522,
+    "value": 0.293614116705354,
     "lo": null,
     "hi": null,
     "unit": "g"
   },
   "early_excess_pct": {
-    "value": 0.030080338662305375,
-    "lo": -1.4380846441071515,
+    "value": 0.03008033866229782,
+    "lo": -1.4380846441071071,
     "hi": 0.8091887507999607,
     "unit": "%"
   },
   "v_over_i_3v3_excess_pct": {
-    "value": 1.2403475267945607,
+    "value": 1.2403475267946051,
     "lo": 0.4649040968475848,
     "hi": 1.8832134411108647,
     "unit": "%"
@@ -150,9 +161,9 @@
     "unit": "%"
   },
   "lap_joules": {
-    "value": 0.9340354402302073,
-    "lo": 0.666027637769219,
-    "hi": 0.9340354402302073,
+    "value": 0.934035440230208,
+    "lo": 0.6660276377692194,
+    "hi": 0.934035440230208,
     "unit": "J"
   },
   "board_ntc_c": {

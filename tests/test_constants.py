@@ -4334,7 +4334,7 @@ def test_the_bench_pairs_supply_word_is_the_boards_sense_word_pinned_and_no_meas
     assert pins["vdd_mv"]["rung"] == "16b-constants-with-sources" and ran_on()["vdd_mv"] == board.vdd_mv
     # no rule binds it: the supply as measured stays in the board's stage 1 result, and is another number
     chain = results.read_file(results.path("1-board", "terminal-chain", board.key))
-    assert "vdd_mv" not in cn.RULES and raw(1000 * chain["vdd_v"]["value"]) == 3293 != board.vdd_mv
+    assert "vdd_mv" not in cn.RULES and raw(1000 * chain["vdd_v"]["value"]) == 3287 != board.vdd_mv
     assert not any("vdd_v" in i for e in f.values() for i in e.get("inputs", ()))
     # so a field left without its pin is carried as it stands, with why it has no rule, and never bound at
     # the measured supply: the pair's sources say so

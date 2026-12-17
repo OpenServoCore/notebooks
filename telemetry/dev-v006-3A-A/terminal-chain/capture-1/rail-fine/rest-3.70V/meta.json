@@ -1,0 +1,105 @@
+{
+  "baseline_ms": 250,
+  "board": {
+    "brake_loop_mohm": 0,
+    "bridge_min_ticks": 27,
+    "crest_sample_ticks": 0,
+    "i_settle_q15": [
+      37138,
+      35303,
+      34342,
+      33918,
+      33643,
+      33470,
+      33374,
+      33259,
+      33213,
+      33156,
+      33103,
+      33052,
+      33020,
+      32982,
+      32938,
+      32900,
+      32868,
+      32841,
+      32824,
+      32806,
+      32785,
+      0,
+      0,
+      0
+    ],
+    "i_settle_start_ticks": 40,
+    "ntc_site": 1,
+    "oc_trip_ma": 2200,
+    "oc_trip_us": 400,
+    "off_lag_q4": 0,
+    "rail_source_mohm": 800,
+    "shunt_on_lag_q4": 0,
+    "shunt_settle_q4": 0,
+    "tap_on_lag_q4": 0,
+    "terminal_offset_q4": 0,
+    "window_scale_q15": 0
+  },
+  "dirs": [
+    1
+  ],
+  "drive": {
+    "current_limit_counts": 0,
+    "i_abort_counts": 0,
+    "r_q12": 0,
+    "rule": "limit",
+    "seek_q15": 0,
+    "stall_release_counts": 80,
+    "stall_response": "fault",
+    "stall_tau_trip_counts": 65535,
+    "stall_time_ticks": 10000,
+    "window_floor_q15": 1734,
+    "yield_current_counts": 223
+  },
+  "fw": 129,
+  "guard": [
+    0,
+    4095
+  ],
+  "model": 257,
+  "plant": {
+    "lut_band": null,
+    "lut_crc": "0x0000",
+    "lut_nonzero_points": 0,
+    "lut_state": "IDENTITY",
+    "refused_modes": [],
+    "settings": "loaded",
+    "unsaved": false
+  },
+  "post_rung_brake": true,
+  "pwm_period_ticks": 1200,
+  "rest_ms": 200,
+  "rows_dropped": 0,
+  "rung_tries": 3,
+  "schedule": [
+    "5@50"
+  ],
+  "seek_cap_pct": 0,
+  "seek_duty_pct": 0,
+  "sense": {
+    "gain_milli": 12000,
+    "shunt_r_mohm": 60,
+    "vdd_mv": 3300,
+    "vmotor_div_bot": 1500,
+    "vmotor_div_top": 6800
+  },
+  "settle_ms": 300,
+  "stall": false,
+  "static_load": true,
+  "tel_chunks": [
+    [
+      94,
+      12
+    ]
+  ],
+  "tick_hz": 20000,
+  "vbus_counts": 0,
+  "window_ms": 150
+}

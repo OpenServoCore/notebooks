@@ -2,9 +2,9 @@
  "format": 1,
  "pair": "mg90-d__dev-v006-2A-D",
  "inputs": {
-  "1-board/current-scale": {"file": "stages/1-board/current-scale/results/dev-v006-2A-D.json", "inputs_recorded": false, "sha1": "5fbdb93bd77174824fffb47a5b58e6d50e8d66e1"},
+  "1-board/current-scale": {"file": "stages/1-board/current-scale/results/dev-v006-2A-D.json", "sha1": "ba68ee878f8feb821eeab9f33685110b3f092eb3"},
   "1-board/ntc-curve": {"file": "stages/1-board/ntc-curve/results/dev-v006-2A-D.json", "sha1": "bbc7941d1137b2ed3bba5758b1f80393ac915d93"},
-  "1-board/terminal-chain": {"file": "stages/1-board/terminal-chain/results/dev-v006-2A-D.json", "inputs_recorded": false, "sha1": "e1249f71a80bcad5c4c1d64301560f66c0bd8582"},
+  "1-board/terminal-chain": {"file": "stages/1-board/terminal-chain/results/dev-v006-2A-D.json", "sha1": "03b5083968d818c925ac7acf18090cfab71211e8"},
   "1-board/wide-codes": {"file": "stages/1-board/wide-codes/results/dev-v006-2A-D.json", "inputs_recorded": false, "sha1": "68f01864e8cba762cf8c680f3078df4ecd4b77fc"},
   "3-servo/friction": {"file": "stages/3-servo/friction/results/mg90-d__dev-v006-2A-D.json", "inputs_recorded": false, "sha1": "39c90cfb713782bd4285dbf6b14257d8e0650c4e"},
   "3-servo/inductance": {"file": "stages/3-servo/inductance/results/mg90-d__dev-v006-2A-D.json", "inputs_recorded": false, "sha1": "89124e02f9b3303723bfb0dc0570a9d04948e318"},
@@ -13,9 +13,9 @@
   "3-servo/resistance": {"file": "stages/3-servo/resistance/results/mg90-d__dev-v006-2A-D.json", "inputs_recorded": false, "sha1": "aeac82cbb9299ae6d23e31753d8010797bc7a25d"},
   "3-servo/run-up": {"file": "stages/3-servo/run-up/results/mg90-d__dev-v006-2A-D.json", "inputs_recorded": false, "sha1": "0293b324b5bb7c0030930964dffa4f6856d02283"},
   "3-servo/steps": {"file": "stages/3-servo/steps/results/mg90-d__dev-v006-2A-D.json", "inputs_recorded": false, "sha1": "06987086aefe0619e015c979d9ce1266ed4996ca"},
-  "3-servo/window-term": {"file": "stages/3-servo/window-term/results/mg90-d__dev-v006-2A-D.json", "sha1": "2e2f0bdb28a715eae542c80e3910a4c282922c22"},
-  "4-estimators/winding-temperature": {"file": "stages/4-estimators/winding-temperature/results/mg90-d__dev-v006-2A-D.json", "sha1": "47db2ac1306c7e10200b430f40c753bf0d642132"},
-  "5-closed-loop/cruise-friction": {"file": "stages/5-closed-loop/cruise-friction/results/mg90-d__dev-v006-2A-D.json", "sha1": "c21e12a10f893ba6391b7d189fbdd462db7ebf00"},
+  "3-servo/window-term": {"file": "stages/3-servo/window-term/results/mg90-d__dev-v006-2A-D.json", "sha1": "b317dc81e1eac73da2bd3241b25268db86fa5eb9"},
+  "4-estimators/winding-temperature": {"file": "stages/4-estimators/winding-temperature/results/mg90-d__dev-v006-2A-D.json", "sha1": "f015ee74c3c3fd0e25db5c46b003b8c06c1fb312"},
+  "5-closed-loop/cruise-friction": {"file": "stages/5-closed-loop/cruise-friction/results/mg90-d__dev-v006-2A-D.json", "sha1": "58e8a8a2ecbed4e6e500793336aec6d71565c521"},
   "datasheet": {"file": "stages/5-closed-loop/calibration/vorpal-mg90.datasheet.json", "sha1": "9b890b42877683522fdb9909bdc5bdafe0a7bd4e"},
   "pins": {"file": "stages/5-closed-loop/calibration/mg90-d__dev-v006-2A-D.pins.json", "sha1": "7f951484d16c14880798abeb7e3d9a17b5abecc5"},
   "policy": {"file": "stages/5-closed-loop/calibration/policy.json", "sha1": "0f120e1a7893d7cce4ddfba375589ca030f8dc1c"},
@@ -103,5 +103,5 @@
   "g_window_q016": {"value": 1178, "class": "measured", "band": [1165, 1190], "inputs": ["3-servo/window-term:g_over_mean_ms", "1-board/current-scale:counts_per_a", "1-board/terminal-chain:terminal_counts_per_v"], "pos_unit": 0, "protection": null, "q": 16, "rule": "g_window.onsets", "rule_rev": 1, "unit": "ccounts/vcount"}
  },
  "hash": {"plant": "a22d4bba484c1b1034769ba370593fd5cbb00fda5ae10cf368345bcf0b6fa47d", "protection": "e47c7d82516961c355fce176c48eb178e3a39acae418bcd2c5eb7761739d1405", "scales": "ef6744736cf115b75e8b441a2e21ea74772bbde04bbb9c12ebc6e2aef96e9ead", "set": "60a3aee5deae77811928a0ec86ac20b3a61b285d76dd2615382ea1ab7532a921"},
- "previous": {"plant": "20e1df0aa9b28fb983900ebcfee7643a6a1cf35598907a944c348f96eb7d1513", "protection": "47621e36aeda109ae0b08f80372c24a16ee5363be695e645f3e264e913e583df", "scales": "ef6744736cf115b75e8b441a2e21ea74772bbde04bbb9c12ebc6e2aef96e9ead", "set": "1757910df98ab943badfafdb88b0e2ff7a8037546a69529a305f06ed28fbc151"}
+ "previous": {"plant": "a22d4bba484c1b1034769ba370593fd5cbb00fda5ae10cf368345bcf0b6fa47d", "protection": "e47c7d82516961c355fce176c48eb178e3a39acae418bcd2c5eb7761739d1405", "scales": "ef6744736cf115b75e8b441a2e21ea74772bbde04bbb9c12ebc6e2aef96e9ead", "set": "60a3aee5deae77811928a0ec86ac20b3a61b285d76dd2615382ea1ab7532a921"}
 }

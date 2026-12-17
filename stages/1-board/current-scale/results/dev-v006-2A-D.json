@@ -1,6 +1,11 @@
 {
   "capture": "telemetry/dev-v006-2A-D/current-scale/capture-1",
   "notes": "DC laps at 100 % duty on the bare 5 ohm and series 15 ohm loads, the DMM in series on its 20 A range; counts over the lap's own torque-off zero = drive_offset_counts + counts_per_a x amps, one line through both loads over the 3.7 V and up laps, 0.23 to 1.31 A; the 3.3 V level sits off the line and is reported apart; the rs1 pass, the meter on DC mV across the shunt pads, grades the amplifier alone as amp_counts_per_mv; shunt_mohm is the chain over the amplifier and carries the 20 A jack's class; the bounds on counts_per_a and drive_offset_counts are the line's standard errors, its statistical spread, and the scale's absolute uncertainty is the meter's class on the 20 A jack, counts_per_a_class_pct of the reading",
+  "inputs": {
+    "stages/0-instruments/dmm/results.json": "a3b5111749ecbdac451724e0e83c6f0a47e20ec1",
+    "stages/0-instruments/power-resistors/results.json": "9a2da720ef3378e34ad62f8cde986900770be6e7",
+    "stages/1-board/rest-noise/results/dev-v006-2A-D.json": "75c2da4c7270898d341e7b0ed102e9345ec2ffb0"
+  },
   "counts_per_a": {
     "value": 1135.013429521035,
     "lo": 1133.7767129182598,

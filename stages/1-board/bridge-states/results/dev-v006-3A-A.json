@@ -1,0 +1,386 @@
+{
+  "capture": "telemetry/dev-v006-3A-A/bridge-states/capture-1",
+  "notes": "the RL dummy, the bare 5 ohm resistor in series with Bourns 2300LL-102-H-RC power inductors (1 mH, 0.137 ohm nominal), A orange leads and B brown, joined with Dupont pigtails, in four wirings r, ra, rab, rb; dc_r_ohm is V/I of the 100 % laps through the current-scale and terminal-chain lines, the value the 3.7 V laps and the bounds every lap but r at 4.2 V, whose current sits against code 2047; dcr_*_ohm is the inductor plus one joint by difference of two wirings, median and range over the routes; the burst method is the inductance notebook's on the slow-decay bursts, with the window scale k from r's own bursts over r's laps in this capture, and every burst current over the burst's own pre-step zero with no second subtraction of the in-drive offset; every burst summary takes the bursts after the first of each set, the value the median and the bounds the range; l_ripple_mh is the median of the last three periods as in the inductance notebook; l_fast_ramp_mh is (V_on - R i) over the line through the fast-decay window's shunt, R the wiring's DC R, the first full window after the step on; sweep_* are the 150 ms rungs' crest and trough rows in mA over the torque-off zero less the in-drive offset, both directions averaged; return_us and return_over_window, the time the shunt reads the return and its share of the bridge's window, come from the fast-decay fold pooled per wiring, duty and sign, ramp_charge_uc is the window ramp's triangle and net_charge_uc the fold's whole period; fast_edge_lags_ticks, amp_tau_ticks and amp_gain are fitted on the fast-decay folds of r and ra at 25 and 40 %, every burst but the first of its set, through a tick-level model of the bridge, each lag the least misfit of a 2-tick scan, ON on the rising edge and the window with the amplifier's lag and gain fitted at each candidate, OFF on ra's OFF edge and return with the amplifier held; keys are wiring_duty; the ra wiring of this capture was open, its laps under 10 % of r's current, and its keys are left out; this capture holds slow decay only, and the fast-decay keys are left out",
+  "inputs": {
+    "stages/0-instruments/power-resistors/results.json": "9a2da720ef3378e34ad62f8cde986900770be6e7",
+    "stages/1-board/current-scale/results/dev-v006-3A-A.json": "b30b9c997b60378ad2d2379fea4a2a3a723c8f0c",
+    "stages/1-board/sample-timing/results/dev-v006-3A-A.json": "9f71450e4600f41b579f8e080c0ba05f3aaf0c75",
+    "stages/1-board/terminal-chain/results/dev-v006-3A-A.json": "c82a5698f0af3e992ac88bb84e6b2a489995073e"
+  },
+  "dc_r_ohm": {
+    "r": {
+      "value": 5.078769353355068,
+      "lo": 5.0768117798959445,
+      "hi": 5.080726926814192,
+      "unit": "ohm"
+    },
+    "rab": {
+      "value": 5.382875616743625,
+      "lo": 5.3741693285619565,
+      "hi": 5.386598570001537,
+      "unit": "ohm"
+    },
+    "rb": {
+      "value": 5.246943403729486,
+      "lo": 5.241451949394479,
+      "hi": 5.250900160106311,
+      "unit": "ohm"
+    }
+  },
+  "dcr_a_ohm": {
+    "value": 0.13430452837925744,
+    "lo": 0.13267684374437572,
+    "hi": 0.13593221301413916,
+    "unit": "ohm"
+  },
+  "dcr_b_ohm": {
+    "value": 0.16817405037441802,
+    "lo": 0.16817405037441802,
+    "hi": 0.16817405037441802,
+    "unit": "ohm"
+  },
+  "adc_missing_codes_above_2047": {
+    "value": 4.0,
+    "lo": 2048.0,
+    "hi": 2051.0,
+    "unit": "codes"
+  },
+  "window_scale": {
+    "value": 0.9992435270028657,
+    "lo": 0.9969688564438756,
+    "hi": 1.0015876941984245,
+    "unit": "ratio"
+  },
+  "window_r_ohm": {
+    "value": 5.074927401480582,
+    "lo": 5.063374874356604,
+    "hi": 5.086832885992526,
+    "unit": "ohm"
+  },
+  "l_fit_mh": {
+    "r_25": {
+      "value": -0.0040962357295235,
+      "lo": -0.06664850041709591,
+      "hi": 0.022126021511049795,
+      "unit": "mH"
+    },
+    "r_40": {
+      "value": -0.08490815589537945,
+      "lo": -0.16553609981138787,
+      "hi": -0.007045235783796921,
+      "unit": "mH"
+    },
+    "rab_25": {
+      "value": 1.9468874554532665,
+      "lo": 1.8974887555537996,
+      "hi": 1.9746269590170682,
+      "unit": "mH"
+    },
+    "rab_40": {
+      "value": 2.0361418949581296,
+      "lo": 1.9960871220907899,
+      "hi": 2.0953663548158734,
+      "unit": "mH"
+    },
+    "rb_25": {
+      "value": 1.0143632351967453,
+      "lo": 0.99897891549232,
+      "hi": 1.0199658420524649,
+      "unit": "mH"
+    },
+    "rb_40": {
+      "value": 1.043294414383655,
+      "lo": 1.0396491265922387,
+      "hi": 1.061156219621254,
+      "unit": "mH"
+    }
+  },
+  "r_fit_ohm": {
+    "rab_25": {
+      "value": 5.681858737692792,
+      "lo": 5.593133972466517,
+      "hi": 5.868012668602733,
+      "unit": "ohm"
+    },
+    "rab_40": {
+      "value": 5.455534582561514,
+      "lo": 5.2725184270461805,
+      "hi": 5.543967070926326,
+      "unit": "ohm"
+    },
+    "rb_25": {
+      "value": 5.2095870765177414,
+      "lo": 5.181528757154625,
+      "hi": 5.257524373270583,
+      "unit": "ohm"
+    },
+    "rb_40": {
+      "value": 5.154866207784743,
+      "lo": 5.136595750834403,
+      "hi": 5.203369608409608,
+      "unit": "ohm"
+    }
+  },
+  "r_fit_over_dc_pct": {
+    "rab_25": {
+      "value": 5.554338280066684,
+      "lo": null,
+      "hi": null,
+      "unit": "%"
+    },
+    "rab_40": {
+      "value": 1.349816919266722,
+      "lo": null,
+      "hi": null,
+      "unit": "%"
+    },
+    "rb_25": {
+      "value": -0.7119636012310027,
+      "lo": null,
+      "hi": null,
+      "unit": "%"
+    },
+    "rb_40": {
+      "value": -1.7548730538868629,
+      "lo": null,
+      "hi": null,
+      "unit": "%"
+    }
+  },
+  "tau_us": {
+    "rab_25": {
+      "value": 342.6497447416507,
+      "lo": null,
+      "hi": null,
+      "unit": "us"
+    },
+    "rab_40": {
+      "value": 373.2264977289028,
+      "lo": null,
+      "hi": null,
+      "unit": "us"
+    },
+    "rb_25": {
+      "value": 194.6792872060077,
+      "lo": null,
+      "hi": null,
+      "unit": "us"
+    },
+    "rb_40": {
+      "value": 202.2812207628173,
+      "lo": null,
+      "hi": null,
+      "unit": "us"
+    }
+  },
+  "l_ripple_mh": {
+    "rab_25": {
+      "value": 2.0189821985264,
+      "lo": 1.9354429742733938,
+      "hi": 2.227261734821073,
+      "unit": "mH"
+    },
+    "rab_40": {
+      "value": 2.0189978600394585,
+      "lo": 1.9380127310133377,
+      "hi": 2.0936504794054382,
+      "unit": "mH"
+    },
+    "rb_25": {
+      "value": 1.0325321073897373,
+      "lo": 0.9564454380127877,
+      "hi": 1.0483863498592025,
+      "unit": "mH"
+    },
+    "rb_40": {
+      "value": 0.9597581025586943,
+      "lo": 0.9531942213857162,
+      "hi": 0.9689923399560118,
+      "unit": "mH"
+    }
+  },
+  "l_ripple_first_mh": {
+    "rab_25": {
+      "value": 1.9971387753423882,
+      "lo": null,
+      "hi": null,
+      "unit": "mH"
+    },
+    "rab_40": {
+      "value": 2.080416428035732,
+      "lo": null,
+      "hi": null,
+      "unit": "mH"
+    },
+    "rb_25": {
+      "value": 1.0392897009549624,
+      "lo": null,
+      "hi": null,
+      "unit": "mH"
+    },
+    "rb_40": {
+      "value": 1.0399643852437341,
+      "lo": null,
+      "hi": null,
+      "unit": "mH"
+    }
+  },
+  "ripple_over_fit": {
+    "rab_25": {
+      "value": 1.0370307707675628,
+      "lo": null,
+      "hi": null,
+      "unit": "ratio"
+    },
+    "rab_40": {
+      "value": 0.9915801374348601,
+      "lo": null,
+      "hi": null,
+      "unit": "ratio"
+    },
+    "rb_25": {
+      "value": 1.0179116036174831,
+      "lo": null,
+      "hi": null,
+      "unit": "ratio"
+    },
+    "rb_40": {
+      "value": 0.9199302606500473,
+      "lo": null,
+      "hi": null,
+      "unit": "ratio"
+    }
+  },
+  "first_burst_l_jump_pct": {
+    "slow": {
+      "value": 5.159014920266525,
+      "lo": -0.37418629701940764,
+      "hi": 9.01690008382583,
+      "unit": "%"
+    }
+  },
+  "first_burst_leftover_uvs": {
+    "value": 12.28083000353467,
+    "lo": 4.876505386783672,
+    "hi": 20.664861419527533,
+    "unit": "uV s"
+  },
+  "low_side_loop_ohm": {
+    "value": 0.17388157762096595,
+    "lo": 0.15958111730766436,
+    "hi": 0.18671469627063758,
+    "unit": "ohm"
+  },
+  "sweep_crest_ma": {
+    "r_slow_25": {
+      "value": 863.0793756862126,
+      "lo": null,
+      "hi": null,
+      "unit": "mA"
+    },
+    "r_slow_40": {
+      "value": 858.9927360892666,
+      "lo": null,
+      "hi": null,
+      "unit": "mA"
+    },
+    "r_slow_100": {
+      "value": 873.6861399827806,
+      "lo": null,
+      "hi": null,
+      "unit": "mA"
+    },
+    "rab_slow_25": {
+      "value": 216.05744843686577,
+      "lo": null,
+      "hi": null,
+      "unit": "mA"
+    },
+    "rab_slow_40": {
+      "value": 343.2368215595269,
+      "lo": null,
+      "hi": null,
+      "unit": "mA"
+    },
+    "rab_slow_100": {
+      "value": 827.4545756112831,
+      "lo": null,
+      "hi": null,
+      "unit": "mA"
+    },
+    "rb_slow_25": {
+      "value": 221.83744081365654,
+      "lo": null,
+      "hi": null,
+      "unit": "mA"
+    },
+    "rb_slow_40": {
+      "value": 352.564312638307,
+      "lo": null,
+      "hi": null,
+      "unit": "mA"
+    },
+    "rb_slow_100": {
+      "value": 845.1730865974858,
+      "lo": null,
+      "hi": null,
+      "unit": "mA"
+    }
+  },
+  "sweep_trough_ma": {
+    "r_slow_25": {
+      "value": -0.9144728824915109,
+      "lo": null,
+      "hi": null,
+      "unit": "mA"
+    },
+    "r_slow_40": {
+      "value": -0.38500935258065244,
+      "lo": null,
+      "hi": null,
+      "unit": "mA"
+    },
+    "r_slow_100": {
+      "value": 874.1951321635561,
+      "lo": null,
+      "hi": null,
+      "unit": "mA"
+    },
+    "rab_slow_25": {
+      "value": -1.3060339604992937,
+      "lo": null,
+      "hi": null,
+      "unit": "mA"
+    },
+    "rab_slow_40": {
+      "value": -0.6267573755522149,
+      "lo": null,
+      "hi": null,
+      "unit": "mA"
+    },
+    "rab_slow_100": {
+      "value": 828.3566176954578,
+      "lo": null,
+      "hi": null,
+      "unit": "mA"
+    },
+    "rb_slow_25": {
+      "value": -1.9415762995662291,
+      "lo": null,
+      "hi": null,
+      "unit": "mA"
+    },
+    "rb_slow_40": {
+      "value": -1.683265094112261,
+      "lo": null,
+      "hi": null,
+      "unit": "mA"
+    },
+    "rb_slow_100": {
+      "value": 846.0477715150889,
+      "lo": null,
+      "hi": null,
+      "unit": "mA"
+    }
+  }
+}

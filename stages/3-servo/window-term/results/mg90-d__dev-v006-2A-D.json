@@ -3,9 +3,9 @@
   "notes": "stage 3 window term of mg90-d on dev-v006-2A-D, horn free, 5 V, the OpenLoop onsets from rest of window-term/onsets-A (each after 500 ms of coast) and window-term/onsets-A-brake (each after a 300 ms brake released about 3 ms before), 25 / 27 / 29 % both ways, gated and fitted together. The reading over each onset's own trough zero, the board's settle gain by the row's width, is fitted over read periods 1 to 12 as the winding current of a whole-pulse train (stage 1's edges at the sweeps' rail, sample instant and low-side loop; L and R free on a grid) plus g x (1 - D) x V_on. g_over_mean_ms is the quantity the field holds, g plus the sample's lateness, in mS; the field is g_over_mean_ms x counts_per_a / terminal_counts_per_v x 65536 on stage 1's scales. Bounds are the bootstrap sd over onsets (2000 draws within direction, seeded) unless the unit says otherwise. The fit cannot tell g from a first pulse that starts late (first_pulse_slope_ms_per_tick): g is good only as far as the first pulse after rest is an ordinary one.",
   "inputs": {
     "stages/1-board/bridge-states/results/dev-v006-2A-D.json": "d5e050edaf991630ba778cb78f44f3073b8f40cb",
-    "stages/1-board/current-scale/results/dev-v006-2A-D.json": "5fbdb93bd77174824fffb47a5b58e6d50e8d66e1",
+    "stages/1-board/current-scale/results/dev-v006-2A-D.json": "ba68ee878f8feb821eeab9f33685110b3f092eb3",
     "stages/1-board/sample-timing/results/dev-v006-2A-D.json": "6de39d5aa7818cba119048a5ef59028760a03420",
-    "stages/1-board/terminal-chain/results/dev-v006-2A-D.json": "e1249f71a80bcad5c4c1d64301560f66c0bd8582",
+    "stages/1-board/terminal-chain/results/dev-v006-2A-D.json": "03b5083968d818c925ac7acf18090cfab71211e8",
     "stages/1-board/wide-codes/results/dev-v006-2A-D.json": "68f01864e8cba762cf8c680f3078df4ecd4b77fc",
     "stages/3-servo/inductance/results/mg90-d__dev-v006-2A-D.json": "89124e02f9b3303723bfb0dc0570a9d04948e318",
     "stages/3-servo/resistance/results/mg90-d__dev-v006-2A-D.json": "aeac82cbb9299ae6d23e31753d8010797bc7a25d"

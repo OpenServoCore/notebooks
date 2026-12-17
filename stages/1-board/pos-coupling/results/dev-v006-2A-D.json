@@ -1,6 +1,14 @@
 {
   "capture": "telemetry/dev-v006-2A-D/pos-coupling",
   "notes": "board D with a 3.3 k / 2.2 k divider on the POS connector in the pot's place and the RL dummy, the resistor plus one inductor, on the motor terminals; capture-1 rows pos, rail, NTC, shunt and both taps, capture-2 trades tap B for vref_raw; 18 sweeps each, 3.7, 5.0 and 7.4 V, slow and fast decay, 3 repeats, 10 to 100 % both directions; a rung is its rows 200 to 6000 less its sweep's torque-off baseline, the second half; NTC and vref drift out by one line per rail through the baselines; bounds are one standard error unless a key says range or sd: *_range_*, *_corr_*, slot_aperture_ticks and fast_tap_difference_over_rail_v are the lowest to highest, pos_direction_asymmetry_counts and leg_asymmetry_mv one sd either side, *_frame_pp_drive_counts the mean and range of the decay and duty groups under drive; onsets are the 100 % rungs aligned on the drive's first row with the frame pattern out, VDD dip = VDD s / (1 + s) from vref_raw's share s with terminal-chain's VDD; noise sd is per window with its own tick % 16 pattern out, both captures pooled; per-group standard errors understate the 0.1 count run-to-run floor",
+  "inputs": {
+    "stages/1-board/bridge-states/results/dev-v006-2A-D.json": "d5e050edaf991630ba778cb78f44f3073b8f40cb",
+    "stages/1-board/current-scale/results/dev-v006-2A-D.json": "ba68ee878f8feb821eeab9f33685110b3f092eb3",
+    "stages/1-board/ntc-curve/results/dev-v006-2A-D.json": "bbc7941d1137b2ed3bba5758b1f80393ac915d93",
+    "stages/1-board/rest-noise/results/dev-v006-2A-D.json": "75c2da4c7270898d341e7b0ed102e9345ec2ffb0",
+    "stages/1-board/sample-timing/results/dev-v006-2A-D.json": "6de39d5aa7818cba119048a5ef59028760a03420",
+    "stages/1-board/terminal-chain/results/dev-v006-2A-D.json": "03b5083968d818c925ac7acf18090cfab71211e8"
+  },
   "pos_dc_coupling_counts_per_a": {
     "value": 0.5627868511118299,
     "lo": 0.5297599757480376,
@@ -144,21 +152,21 @@
   },
   "vdd_onset_dip_mv": {
     "3v7": {
-      "value": 49.3108448674746,
-      "lo": 48.57757367955819,
-      "hi": 50.04411605539101,
+      "value": 49.219866608831424,
+      "lo": 48.48794830253708,
+      "hi": 49.95178491512577,
       "unit": "mV"
     },
     "5v0": {
-      "value": 14.35504883736869,
-      "lo": 12.646759354657428,
-      "hi": 16.063338320079954,
+      "value": 14.328563845082076,
+      "lo": 12.623426147800838,
+      "hi": 16.033701542363314,
       "unit": "mV"
     },
     "7v4": {
-      "value": 18.64532467584012,
-      "lo": 17.098037827743827,
-      "hi": 20.19261152393641,
+      "value": 18.61092414639465,
+      "lo": 17.06649203468423,
+      "hi": 20.155356258105073,
       "unit": "mV"
     }
   },
@@ -304,32 +312,32 @@
   },
   "vdd_dc_drop_100pct_mv": {
     "3v7": {
-      "value": 3.70688837544248,
+      "value": 3.7000491851935857,
       "lo": null,
       "hi": null,
       "unit": "mV"
     },
     "5v0": {
-      "value": 1.6778213078266342,
+      "value": 1.674725736024717,
       "lo": null,
       "hi": null,
       "unit": "mV"
     },
     "7v4": {
-      "value": 1.298931507721386,
+      "value": 1.2965349856786825,
       "lo": null,
       "hi": null,
       "unit": "mV"
     }
   },
   "vdd_frame_ripple_mv_pp": {
-    "value": 5.010496425066404,
-    "lo": 4.90282505878117,
-    "hi": 5.118167791351638,
+    "value": 5.001252084578719,
+    "lo": 4.893779371418101,
+    "hi": 5.108724797739337,
     "unit": "mV"
   },
   "vdd_frame_ripple_mv_rms": {
-    "value": 1.3988177261562043,
+    "value": 1.3962369145471776,
     "lo": null,
     "hi": null,
     "unit": "mV"

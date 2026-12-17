@@ -1,0 +1,256 @@
+{
+  "capture": "telemetry/dev-v006-3A-A/terminal-chain/capture-1",
+  "notes": "DC laps at 100 % duty on the bare load with the DMM on DC V at one node per pass, plus a 216 point walk of the rail at rest and a vdd pass; scales are counts per volt of the node against the meter, from 3.7 V up; the 3.3 V level is reported apart; the converter's residual on the fine grid is in results/<board>-inl.csv as code, residual_counts; the meter's class on the 20 V range is 0.1 % plus 2 mV from the dmm result",
+  "inputs": {
+    "stages/0-instruments/dmm/results.json": "a3b5111749ecbdac451724e0e83c6f0a47e20ec1",
+    "stages/0-instruments/power-resistors/results.json": "9a2da720ef3378e34ad62f8cde986900770be6e7",
+    "stages/1-board/current-scale/results/dev-v006-3A-A.json": "b30b9c997b60378ad2d2379fea4a2a3a723c8f0c",
+    "stages/1-board/rest-noise/results/dev-v006-3A-A.json": "54c061d6fccf0b8f4c9e06128492f9c27149561c"
+  },
+  "stream_offset_s": {
+    "value": 0.9528016448020935,
+    "lo": 0.39880168437957764,
+    "hi": 1.6811766922473907,
+    "unit": "s"
+  },
+  "terminal_counts_per_v": {
+    "value": 225.6457788713507,
+    "lo": 225.47178090962095,
+    "hi": 225.81977683308045,
+    "unit": "counts/V"
+  },
+  "terminal_offset_counts": {
+    "value": -1.6148804459362194,
+    "lo": -2.4941106807770987,
+    "hi": -0.7356502110953402,
+    "unit": "counts"
+  },
+  "terminal_residual_rms_counts": {
+    "value": 0.7766294877428472,
+    "lo": null,
+    "hi": null,
+    "unit": "counts"
+  },
+  "terminal_scale_over_nominal_pct": {
+    "value": 0.5930645066128726,
+    "lo": null,
+    "hi": null,
+    "unit": "%"
+  },
+  "terminal_error_at_nominal_pct": {
+    "value": 0.4358000104210756,
+    "lo": 0.3064759465889688,
+    "hi": 0.5711048295959253,
+    "unit": "%"
+  },
+  "tap_a_high_error_at_nominal_pct": {
+    "value": 2.3628102196364154,
+    "lo": 1.9679306642847676,
+    "hi": 2.7442354312398143,
+    "unit": "%"
+  },
+  "tap_a_low_excess_v": {
+    "value": 0.10948100695673989,
+    "lo": 0.05892820176667246,
+    "hi": 0.1744255445518368,
+    "unit": "V"
+  },
+  "return_path_ohm": {
+    "value": 0.2653630563628491,
+    "lo": 0.26158542912560256,
+    "hi": 0.2730391784917708,
+    "unit": "ohm"
+  },
+  "bias_rise_under_drive_mv": {
+    "value": 25.837952179201956,
+    "lo": 12.998868036765984,
+    "hi": 43.62070488096715,
+    "unit": "mV"
+  },
+  "bias_rise_mv_per_v": {
+    "value": 7.013443168317015,
+    "lo": 6.521889001514045,
+    "hi": 7.5049973351199855,
+    "unit": "mV/V"
+  },
+  "bias_source_ohm_bare_divider": {
+    "value": 82.45614035087719,
+    "lo": null,
+    "hi": null,
+    "unit": "ohm"
+  },
+  "rail_counts_per_v": {
+    "value": 225.1491339398913,
+    "lo": 225.09950200427792,
+    "hi": 225.19876587550468,
+    "unit": "counts/V"
+  },
+  "rail_offset_counts": {
+    "value": 5.528631306471067,
+    "lo": 5.23218153969932,
+    "hi": 5.825081073242814,
+    "unit": "counts"
+  },
+  "rail_residual_rms_counts": {
+    "value": 0.9030562143499443,
+    "lo": null,
+    "hi": null,
+    "unit": "counts"
+  },
+  "rail_scale_over_nominal_pct": {
+    "value": 0.37165980816442623,
+    "lo": null,
+    "hi": null,
+    "unit": "%"
+  },
+  "rail_counts_per_v_ratiometric": {
+    "value": 223.41732241967046,
+    "lo": 223.36807224505415,
+    "hi": 223.46657259428676,
+    "unit": "counts/V"
+  },
+  "rail_range_v": {
+    "value": 7.987,
+    "lo": 3.7,
+    "hi": 7.987,
+    "unit": "V"
+  },
+  "rail_rest_counts_per_v_laps": {
+    "value": 224.74312019109053,
+    "lo": 224.65062901871815,
+    "hi": 224.8356113634629,
+    "unit": "counts/V"
+  },
+  "rail_lap_counts_per_v": {
+    "value": 221.04379994291284,
+    "lo": 218.7689752185449,
+    "hi": 223.31862466728077,
+    "unit": "counts/V"
+  },
+  "rail_lap_offset_counts": {
+    "value": 24.689643878075504,
+    "lo": 12.421734055514925,
+    "hi": 36.95755370063608,
+    "unit": "counts"
+  },
+  "rail_lap_deficit_v": {
+    "value": -0.034038078148871574,
+    "lo": -0.05948881285440244,
+    "hi": 0.15424055180667295,
+    "unit": "V"
+  },
+  "rail_lap_deficit_ohm": {
+    "value": -0.04250917104489828,
+    "lo": -0.0719707758498582,
+    "hi": 0.11467923807814501,
+    "unit": "ohm"
+  },
+  "rail_sag_v_per_a": {
+    "value": 0.16370706187818923,
+    "lo": 0.11161908661162159,
+    "hi": 0.21579503714475687,
+    "unit": "V/A"
+  },
+  "rail_sag_offset_v": {
+    "value": 0.14124008410585204,
+    "lo": 0.09006770148996825,
+    "hi": 0.19241246672173584,
+    "unit": "V"
+  },
+  "rail_sag_v": {
+    "value": 0.2967857142857144,
+    "lo": 0.21600000000000108,
+    "hi": 0.42100000000000115,
+    "unit": "V"
+  },
+  "inl_sawtooth_pp_counts": {
+    "value": 2.0817917599360256,
+    "lo": 1.7316422627077663,
+    "hi": 1.9506063241442155,
+    "unit": "counts"
+  },
+  "inl_period_codes": {
+    "value": 256.0,
+    "lo": null,
+    "hi": null,
+    "unit": "codes"
+  },
+  "inl_code_1023_width_codes": {
+    "value": 10.0,
+    "lo": null,
+    "hi": null,
+    "unit": "codes"
+  },
+  "inl_missing_codes_at_1024": {
+    "value": 9.0,
+    "lo": null,
+    "hi": null,
+    "unit": "codes"
+  },
+  "inl_code_range": {
+    "value": 1804.8806,
+    "lo": 839.6542,
+    "hi": 1804.8806,
+    "unit": "counts"
+  },
+  "inl_residual_after_sawtooth_rms_counts": {
+    "value": 0.6879975170898047,
+    "lo": null,
+    "hi": null,
+    "unit": "counts"
+  },
+  "series_step_counts": {
+    "value": 1.7035813371830728,
+    "lo": 1.7035813371830728,
+    "hi": 1.7035813371830728,
+    "unit": "counts"
+  },
+  "series_step_with_map_counts": {
+    "value": 0.635016531588506,
+    "lo": 0.635016531588506,
+    "hi": 0.635016531588506,
+    "unit": "counts"
+  },
+  "vdd_v": {
+    "value": 3.2767999999999997,
+    "lo": null,
+    "hi": null,
+    "unit": "V"
+  },
+  "vdd_3v3_v": {
+    "value": 3.1958387516254874,
+    "lo": null,
+    "hi": null,
+    "unit": "V"
+  },
+  "vdd_3v3_under_lap_v": {
+    "value": 2.996329950696489,
+    "lo": null,
+    "hi": null,
+    "unit": "V"
+  },
+  "bias_rest_counts": {
+    "value": 723.3246937499999,
+    "lo": 722.93385,
+    "hi": 723.6329,
+    "unit": "counts"
+  },
+  "bias_rest_meter_v": {
+    "value": 0.5812785714285714,
+    "lo": 0.5811,
+    "hi": 0.5815,
+    "unit": "V"
+  },
+  "terminal_error_3v3_pct": {
+    "value": 8.468585645262694,
+    "lo": null,
+    "hi": null,
+    "unit": "%"
+  },
+  "rail_error_3v3_lap_pct": {
+    "value": 10.134734560718151,
+    "lo": null,
+    "hi": null,
+    "unit": "%"
+  }
+}

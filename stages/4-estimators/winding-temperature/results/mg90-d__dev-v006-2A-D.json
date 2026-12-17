@@ -3,11 +3,11 @@
   "notes": "stage 4 winding-temperature of mg90-d on dev-v006-2A-D, no capture of its own: stage 3's sittings, 521 sweeps over four days. One servo, one board. Reads: 20 ms sub-windows of streamed driven segments of the stopped-rotor sweeps through oscnb.winding.gate, R = (V_c - V0) / i_w under oscnb.speed.construct with stage 1's in-drive offset; blocks of 100 ms at read_current_floor_a or more, bridged seats (under 0.9 of R0) out. Floors: same seat = a sub-window's sd about its window's line, median and 10 to 90 %; across seats = pooled sd of the first read of repeated stop, rail and duty chains, median and range over stop-1, rails-7, meter-8. Heat: oscnb.winding.heat, joules at R0, bounds from its named constants. Estimate: oscnb.winding.run from a zero state over every piece; residual ln R - ln R(T_w), seat-referenced (group mean out, weights 0.10 % same seat, 0.70 % across seats); fit sittings 1, 6, 9, held out 2, 3, 5, 10. one_node_*: value the fit sittings, lo/hi over the fit, the swap, all and the unstreamed heat at its bounds, fold_lo/hi over the three fits, stat_factor the fit's se as a factor. two_node_slow_c: tau2 / gain2 over tau2 35 to 263 s on the fit sittings and on all, median and range; the slow gain and tau are not graded. load anchored: each load block's residual less its group's reads under 0.25 A, across seats; speed = residual x R0 i / Ke. Candidates: a_ntc the NTC alone, b_one one node, c_two two nodes. family_* and the slow share of every joined_* key: quoted from earlier work on another MG90 (mg90-a on dev-v006 rev 2A board #1, the firmware repo's notebooks 17 to 21), read from earlier-work.json beside the notebook with its provenance. None of that work's data is loaded and no grade is read against it. family_parallel_*: the earlier two-node chain's rows as parallel terms (oscnb.winding.parallel_of), the anchored row's value, the range over its rows. Candidates: d_low and e_high the fast gain fitted at the leaks a stored set runs (oscnb.winding.leak_s) beside one slow node, the can's rise or both modes; f_one_slow one node on the slow leak, a pair a servo of the family has carried that no notebook prints (the rise is the earlier 43.3 C/W over about 4.95 ohm at the nominal scale, the 115 s leak has no notebook source), 53.8 C/W at the 131.07 s leak on this pair's R0 and counts per A; g_family the earlier model's two modes alone; literal, three_terms and as_fitted_plus_modes run beside them. joined_fields: whole seconds and Q0.16 through oscnb.constants.encode, no rule registered. joined_fields_vs_one_slow_node_c: oscnb.winding.stored_rise_c, estimates; the plateau and the cooling are not graded on this pair.",
   "inputs": {
     "stages/1-board/bridge-states/results/dev-v006-2A-D.json": "d5e050edaf991630ba778cb78f44f3073b8f40cb",
-    "stages/1-board/current-scale/results/dev-v006-2A-D.json": "5fbdb93bd77174824fffb47a5b58e6d50e8d66e1",
+    "stages/1-board/current-scale/results/dev-v006-2A-D.json": "ba68ee878f8feb821eeab9f33685110b3f092eb3",
     "stages/1-board/sample-timing/results/dev-v006-2A-D.json": "6de39d5aa7818cba119048a5ef59028760a03420",
-    "stages/1-board/terminal-chain/results/dev-v006-2A-D.json": "e1249f71a80bcad5c4c1d64301560f66c0bd8582",
-    "stages/2-motor/rest-resistance/results/mg90-b.json": "7b9af951c5c45e89969364e7261e5ae5807d52da",
-    "stages/2-motor/rest-resistance/results/mg90-c.json": "f03ef9cf100e91219236ddb2218f0b8a7d14ab34",
+    "stages/1-board/terminal-chain/results/dev-v006-2A-D.json": "03b5083968d818c925ac7acf18090cfab71211e8",
+    "stages/2-motor/rest-resistance/results/mg90-b.json": "f8e18be9cddf449c26bf2706ca81c8f64005df79",
+    "stages/2-motor/rest-resistance/results/mg90-c.json": "10ca65da2b5d43248382a42f4c67e76c57e1a0e7",
     "stages/2-motor/teardown/results/mg90-b.json": "cd593f49f39f26b5a222328e6b99e633c96326d5",
     "stages/3-servo/inductance/results/mg90-d__dev-v006-2A-D.json": "89124e02f9b3303723bfb0dc0570a9d04948e318",
     "stages/3-servo/ladder/results/mg90-d__dev-v006-2A-D.json": "02128bc470f487be558053bc7cc8b1af63dab685",
@@ -2821,19 +2821,19 @@
     {
       "unit": "mg90-b",
       "where": "stage 2 rest-resistance, in the can, through the brushes",
-      "tau_s": 1.897226914055545,
-      "tau_lo": 1.3934629492220234,
-      "tau_hi": 2.063607081590477,
-      "c_j_per_c": 0.13419915704875598,
+      "tau_s": 1.8972269140555151,
+      "tau_lo": 1.393462949221999,
+      "tau_hi": 2.063607081590444,
+      "c_j_per_c": 0.13419915704875596,
       "c_is": "upper bound"
     },
     {
       "unit": "mg90-c",
       "where": "stage 2 rest-resistance, in the can, through the brushes",
-      "tau_s": 1.404633169233885,
-      "tau_lo": 0.9878179664187284,
-      "tau_hi": 1.5083823412693662,
-      "c_j_per_c": 0.1130414349315606,
+      "tau_s": 1.4046331692338863,
+      "tau_lo": 0.9878179664187295,
+      "tau_hi": 1.508382341269364,
+      "c_j_per_c": 0.11304143493156128,
       "c_is": "upper bound"
     },
     {

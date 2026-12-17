@@ -60,3 +60,22 @@ def test_a_recording_loads_with_or_without_the_reference_column(tmp_path):
             assert BOARD.rail_v(df["vbus_raw"], df["vref_raw"]).mean() == BOARD.rail_v(1500, 1491)
         else:
             assert (BOARD.rail_v(df["vbus_raw"], df["vref_raw"]) == BOARD.rail_v(1500)).all()
+
+
+def test_a_pass_reads_its_boot_reference_or_its_first_baseline_in_its_stead(tmp_path):
+    rows = "seg,cmd_duty_q15,dir,tick,window_valid,pos,current,current_trough,duty_counts,vdiff,vbus," \
+           "current_raw,vmotor_a,vmotor_b,vbus_raw,ntc_raw,vref_raw,pos_lin\n"
+    # the first half of a baseline is left out, then the second half's mean; the drive is not baseline
+    for name, (early, late) in (("rest-3.7V", (1400, 1495)), ("rest-3.3V", (1400, 1530))):
+        folder = tmp_path / name
+        folder.mkdir()
+        (folder / "meta.json").write_text("{}")
+        (folder / "sweep.csv").write_text(rows + "".join(
+            f"{s},0,1,{k + 40 * s},0,,,,0,,,1210,2000,2000,1500,2100,"
+            f"{(early if k < 20 else late) if s == 0 else 1},\n" for s in (0, 1) for k in range(40)))
+    # the run order is the levels table's start times, not its row order
+    (tmp_path / "levels.csv").write_text("k,volts_set,t_start,folder\n0,3.7,20.0,rest-3.7V\n1,3.3,10.0,rest-3.3V\n")
+    assert tel.boot_vref(tmp_path) == (1530.0, tmp_path / "rest-3.3V")
+    assert tel.boot_vref(tmp_path, first=tmp_path / "rest-3.7V") == (1495.0, tmp_path / "rest-3.7V")
+    (tmp_path / "vref_raw.txt").write_text("1500\n")
+    assert tel.boot_vref(tmp_path) == (1500.0, None)

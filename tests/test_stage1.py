@@ -29,6 +29,17 @@ def test_board_from_meta_and_check(tmp_path):
     assert boards.from_meta(meta) is None
 
 
+def test_a_recording_with_no_decay_key_drove_slow_decay(tmp_path):
+    synth.write(tmp_path)
+    assert "decay" not in json.loads((tmp_path / "meta.json").read_text())
+    _, meta = tel.load(tmp_path)
+    assert meta["decay"] == "slow"
+    assert tel.read_meta(tmp_path)["decay"] == "slow"    # a burst folder's too
+    meta_file = tmp_path / "meta.json"
+    meta_file.write_text(json.dumps({**json.loads(meta_file.read_text()), "decay": "fast"}))
+    assert tel.load(tmp_path)[1]["decay"] == "fast"
+
+
 def published_board(**words):
     """A `board` block as osc-lab records it off an image of board D's file:
     the settle table zero filled to its 24 words, then `words` over it."""

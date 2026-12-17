@@ -3,10 +3,10 @@
   "notes": "stage 5 cruise friction of mg90-d on dev-v006-2A-D: the friction line the velocity loop holds under the window term, from window-term/g3 (Velocity cruises at 300, 800, 1500 and 4025 c/s, both ways, g_window_q016 at the window-term result's field, friction 40 / 728 installed) and its repeat window-term/g3b on the refit words. Each leg's current-loop reference is replayed from its rows with the board's integer reading (settle gain, window term, the polled bias) and the set of record's loop gains and Ke; the held mean is the reading on read rows and the reference, averaged over its MEDIUM period, on the rest, over the leg's middle half. The line is a least squares fit of the held mean of the 18 whole legs at 300 to 1500 c/s and the one 4025 c/s leg whose speed held within 2 % across its steady rows, against the goal; coulomb_ma and viscous_ma_s_per_rad are what the set's rules read, the words report only. The repeat on the refit words grades it; the joint_* keys are both sittings fitted together, report only.",
   "inputs": {
     "stages/1-board/bridge-states/results/dev-v006-2A-D.json": "d5e050edaf991630ba778cb78f44f3073b8f40cb",
-    "stages/1-board/current-scale/results/dev-v006-2A-D.json": "5fbdb93bd77174824fffb47a5b58e6d50e8d66e1",
+    "stages/1-board/current-scale/results/dev-v006-2A-D.json": "ba68ee878f8feb821eeab9f33685110b3f092eb3",
     "stages/1-board/sample-timing/results/dev-v006-2A-D.json": "6de39d5aa7818cba119048a5ef59028760a03420",
-    "stages/1-board/terminal-chain/results/dev-v006-2A-D.json": "e1249f71a80bcad5c4c1d64301560f66c0bd8582",
-    "stages/3-servo/window-term/results/mg90-d__dev-v006-2A-D.json": "2e2f0bdb28a715eae542c80e3910a4c282922c22"
+    "stages/1-board/terminal-chain/results/dev-v006-2A-D.json": "03b5083968d818c925ac7acf18090cfab71211e8",
+    "stages/3-servo/window-term/results/mg90-d__dev-v006-2A-D.json": "b317dc81e1eac73da2bd3241b25268db86fa5eb9"
   },
   "coulomb_ma": {
     "value": 37.641718709849386,
