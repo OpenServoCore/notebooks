@@ -4,7 +4,8 @@
 //! table bytes at their own addresses ([`tel::Chunks`]).
 
 use osc_protocol::tel::{self, Chunks};
-use osc_servo_core::regions::telemetry::tick_flag;
+use osc_servo_abi::table::telemetry::TickFlags;
+use osc_servo_abi::tel::{ROW_BYTES_MAX, RowCheck};
 
 use super::regs::{Reg, telemetry};
 
@@ -67,21 +68,17 @@ pub const NAMED_ROWS: [(&str, Chunks); 1] = [("raw", TEL_RAW)];
 #[cfg(test)]
 pub fn table_row(
     chunks: Chunks,
-    set: impl FnOnce(&mut osc_servo_core::regions::ControlTable),
+    set: impl FnOnce(&mut osc_servo_abi::table::ControlTable),
 ) -> Vec<u8> {
-    use osc_servo_core::{ControlTableCell, RegionStorage, RegionStorageRaw};
-    let table = ControlTableCell::new();
-    table.with_mut(set);
-    let base = table.region_ptr().cast::<u8>();
-    let mut out = Vec::new();
-    for c in chunks.0 {
-        for a in c.addr..c.addr + c.len {
-            // SAFETY: a read of the local table; every chunk a test copies
-            // is valid, so inside it.
-            out.push(unsafe { base.add(a as usize).read() });
-        }
-    }
-    out
+    let mut table = osc_servo_abi::table::ControlTable::new();
+    set(&mut table);
+    let bytes = table.as_bytes();
+    chunks
+        .0
+        .iter()
+        .flat_map(|c| &bytes[c.addr as usize..(c.addr + c.len) as usize])
+        .copied()
+        .collect()
 }
 
 /// A row's chunks as `addr+len` joined by `,`: `0x5e+2,0x6a+8`.
@@ -142,17 +139,17 @@ pub struct TelFrame {
     pub row: RowBytes,
 }
 
-/// One row's bytes, at most a row's worth ([`tel::ROW_BYTES_MAX`]).
+/// One row's bytes, at most a row's worth ([`ROW_BYTES_MAX`]).
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
 pub struct RowBytes {
     len: u8,
-    bytes: [u8; tel::ROW_BYTES_MAX],
+    bytes: [u8; ROW_BYTES_MAX],
 }
 
 impl RowBytes {
     pub fn new(row: &[u8]) -> Self {
         let mut r = Self::default();
-        let n = row.len().min(tel::ROW_BYTES_MAX);
+        let n = row.len().min(ROW_BYTES_MAX);
         r.bytes[..n].copy_from_slice(&row[..n]);
         r.len = n as u8;
         r
@@ -181,7 +178,7 @@ pub fn decode_row(chunks: &Chunks, i_window_min_ticks: u16, row: &[u8], tick: u6
     let byte = |r: Reg| row.get(chunks.offset(r.addr, r.width as u16)?).copied();
     let duty_counts = take(t::DUTY_TICKS).map(|v| v as i16);
     let valid = match (take(t::TICK_FLAGS), duty_counts) {
-        (Some(flags), _) => flags & tick_flag::I_VALID != 0,
+        (Some(flags), _) => flags & TickFlags::I_VALID.bits() != 0,
         (None, Some(d)) => window_valid(d, i_window_min_ticks),
         (None, None) => false,
     };
@@ -247,7 +244,7 @@ impl StreamAssembler {
     /// `out` with their ticks.
     pub fn push(&mut self, stream: bool, payload: &[u8], out: &mut Vec<TelFrame>) {
         let Some(f) = stream
-            .then(|| tel::StreamFrame::parse(self.chunks.row_bytes(), payload))
+            .then(|| tel::StreamFrame::parse(payload.into(), self.chunks.row_bytes()).ok())
             .flatten()
         else {
             self.skipped += 1;
@@ -270,7 +267,8 @@ impl StreamAssembler {
         self.stamp = Some((f.tick, tick));
         self.first.get_or_insert(f.tick);
         out.extend(f.rows().enumerate().map(|(i, row)| {
-            decode_row(&self.chunks, self.i_window_min_ticks, row, tick + i as u64)
+            let row: Vec<u8> = row.bytes().collect();
+            decode_row(&self.chunks, self.i_window_min_ticks, &row, tick + i as u64)
         }));
     }
 
@@ -296,10 +294,10 @@ mod tests {
     use super::telemetry as t;
     use super::*;
 
-    use osc_protocol::tel::{Chunk, encode_stream_head};
-    use osc_protocol::wire::STREAM_FLAG_LAST;
-    use osc_servo_core::tel::{STREAM_HDR, STREAM_PAYLOAD_MAX};
-    use osc_servo_core::{ControlTableCell, RegionStorage, RegionStorageRaw, TelemetryTick};
+    use osc_protocol::tel::{Chunk, STREAM_FLAG_LAST, stream_head};
+    use osc_servo_abi::table::ControlTable;
+    use osc_servo_abi::table::telemetry::TelemetryTick;
+    use osc_servo_core::tel::STREAM_PAYLOAD_MAX;
 
     /// Every field distinct and in range, duty negative on odd rows, the
     /// shunt window read on even rows.
@@ -322,9 +320,9 @@ mod tests {
             vmotor_a_trough: 0x0700 + i,
             vmotor_b_trough: 0x0800 + i,
             tick_flags: if i.is_multiple_of(2) {
-                tick_flag::I_VALID
+                TickFlags::I_VALID
             } else {
-                0
+                TickFlags::empty()
             },
             sample_tick: i as u32,
             _scan: [0x0900 + i; 9],
@@ -348,8 +346,7 @@ mod tests {
 
     /// One frame of `count` rows of `sample`, the first stamped `tick`.
     fn payload(chunks: Chunks, seq: u8, last: bool, tick: u16, count: u16) -> Vec<u8> {
-        let mut p = vec![0; STREAM_HDR];
-        encode_stream_head(seq, last, tick, &mut p);
+        let mut p = stream_head(seq, last, tick).to_vec();
         for i in 0..count {
             p.extend(row(chunks, i));
         }
@@ -366,7 +363,7 @@ mod tests {
         TelFrame {
             tick,
             window_valid: if sel(t::TICK_FLAGS) {
-                s.tick_flags & tick_flag::I_VALID != 0
+                s.tick_flags.contains(TickFlags::I_VALID)
             } else {
                 duty.is_some_and(|d| window_valid(d, floor))
             },
@@ -458,23 +455,13 @@ mod tests {
     /// velocity loop's reference and the speed's source.
     #[test]
     fn the_estimate_fields_decode_from_the_core_table() {
-        let table = ControlTableCell::new();
-        table.with_mut(|tb| {
-            tb.telemetry.estimates.theta_hat_q16 = -(1234 << 16) - 5;
-            tb.telemetry.estimates.omega_hat_q16 = 742 << 16;
-            tb.telemetry.inject.bench_omega_ref_q16 = -(757 << 16);
-            tb.telemetry.estimates.omega_hat_src = 1;
-        });
-        let base = table.region_ptr().cast::<u8>();
-        let copy = |chunks: Chunks| -> Vec<u8> {
-            let mut out = Vec::new();
-            for c in chunks.0 {
-                for a in c.addr..c.addr + c.len {
-                    // SAFETY: a read of the local table inside a valid chunk.
-                    out.push(unsafe { base.add(a as usize).read() });
-                }
-            }
-            out
+        let copy = |chunks: Chunks| {
+            table_row(chunks, |tb: &mut ControlTable| {
+                tb.telemetry.estimates.theta_hat_q16 = -(1234 << 16) - 5;
+                tb.telemetry.estimates.omega_hat_q16 = 742 << 16;
+                tb.telemetry.inject.bench_omega_ref_q16 = -(757 << 16);
+                tb.telemetry.estimates.omega_hat_src = 1;
+            })
         };
         let margin = Chunks::two(
             Chunk::new(t::THETA_HAT_Q16.addr, 8),

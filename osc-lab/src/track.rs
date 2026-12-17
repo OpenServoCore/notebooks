@@ -42,11 +42,11 @@ use osc_client::descriptor::{self as desc, Access, Descriptor, Field, Kind, Valu
 use osc_client::pipe::Pipe;
 use osc_client::store_state::{self, fault};
 use osc_protocol::tel::Chunks;
+use osc_servo_abi::table::telemetry::FaultFlags;
+use osc_servo_abi::table::{CONFIG_BASE_ADDR, CONFIG_REGION_SIZE, Mode as CtMode};
 use osc_servo_core::estimator::thermal::{NtcCfg, ntc_cc};
 use osc_servo_core::kernel::TICK_HZ;
-use osc_servo_core::kernel::phases::loops::faults::{BIT_DEADMAN, CODE_DEADMAN};
 use osc_servo_core::pos_lut::{POINTS, interp_q4};
-use osc_servo_core::regions::{CONFIG_BASE_ADDR, CONFIG_REGION_SIZE, control::Mode as CtMode};
 
 use crate::instrument::frame::TelFrame;
 use crate::instrument::limits::{PERMIT_REFRESH_MS, Refusal, ServoLimits};
@@ -536,10 +536,7 @@ pub(crate) fn meta_extra(m: &mut serde_json::Value, x: Option<Extra>, failures: 
 }
 
 pub(crate) fn fault_name(code: u8) -> &'static str {
-    match code {
-        CODE_DEADMAN => "deadman",
-        c => fault::name(c).unwrap_or("unknown"),
-    }
+    fault::name(code).unwrap_or("unknown")
 }
 
 /// What the watchdog judges by, and its run of polls over the current cap.
@@ -907,7 +904,7 @@ fn resolve_set(d: &Descriptor, field: &str, value: &str) -> Result<(Reg, i32), S
             };
             Value::Enum(n)
         }
-        Kind::Bytes => return Err(bad()),
+        _ => return Err(bad()),
     };
     let n = match &v {
         Value::Uint(n) => *n as i64,
@@ -1415,7 +1412,7 @@ pub(crate) fn check_deadman<S: Servo>(
         left -= slice;
     }
     let p = Poll::read(s)?;
-    if p.fault_flags & BIT_DEADMAN == 0 || p.fault_code != CODE_DEADMAN {
+    if p.fault_flags & FaultFlags::DEADMAN.bits() == 0 || p.fault_code != fault::DEADMAN {
         lease.write(s, control::TORQUE_ENABLE, 0)?;
         let seen = match p.fault_flags {
             0 => "no fault latched".to_string(),
@@ -2101,7 +2098,10 @@ mod tests {
     use super::*;
     use crate::rig::testkit::{Rig, Sent, Timed};
     use osc_client::fake::TelSample;
-    use osc_servo_core::kernel::phases::loops::faults::{BIT_POSITION_ERROR, BIT_STALL};
+    use osc_servo_abi::table::telemetry::{FaultCode, ModeSet};
+
+    const BIT_POSITION_ERROR: u8 = FaultFlags::POSITION_ERROR.bits();
+    const BIT_STALL: u8 = FaultFlags::STALL.bits();
 
     #[derive(clap::Parser)]
     struct Cli {
@@ -2121,7 +2121,7 @@ mod tests {
         let mut r = Rig::bench();
         at(&mut r.c, pos, i, 1913);
         r.c.pipe_mut().sim_mut().servo_table_mut(0, |t| {
-            t.telemetry.state.refused_modes = 0;
+            t.telemetry.state.refused_modes = ModeSet::empty();
         });
         r
     }
@@ -2380,7 +2380,8 @@ mod tests {
 
         let mut r = rig_at(2029, 0);
         r.c.pipe_mut().sim_mut().servo_table_mut(0, |t| {
-            t.telemetry.state.refused_modes = 1 << Mode::Position.value();
+            t.telemetry.state.refused_modes =
+                ModeSet::from_bits_retain(1 << Mode::Position.value());
         });
         assert!(prepare(&mut r, &parse(&pos)).is_ok());
 
@@ -2702,8 +2703,8 @@ mod tests {
         let e = aborts_after_first_burst(&pos, |c, k| {
             if k == 0 {
                 c.pipe_mut().sim_mut().servo_table_mut(0, |t| {
-                    t.telemetry.common.fault_flags = 1 << 2;
-                    t.telemetry.state.fault_code = 3;
+                    t.telemetry.common.fault_flags = FaultFlags::STALL;
+                    t.telemetry.state.fault_code = FaultCode::Stall;
                 });
             }
         });
@@ -2912,8 +2913,9 @@ mod tests {
             r.after_burst = Some(Box::new(move |c, k| {
                 if k == 0 {
                     c.pipe_mut().sim_mut().servo_table_mut(0, |t| {
-                        t.telemetry.common.fault_flags = flags;
-                        t.telemetry.state.fault_code = code;
+                        t.telemetry.common.fault_flags = FaultFlags::from_bits_retain(flags);
+                        t.telemetry.state.fault_code =
+                            FaultCode::from_u8(code).expect("a fault code");
                     });
                 }
             }));
@@ -3454,7 +3456,8 @@ mod tests {
     /// bursts.
     #[test]
     fn an_item_reads_once_what_it_repeats_and_counts_every_drop() {
-        use osc_protocol::table::{BAUD_RATE_IDX, FIRMWARE_VERSION, TEL_ROW_BYTES_MAX};
+        use osc_servo_abi::table::addr::config::common::BAUD_RATE_IDX;
+        use osc_servo_abi::table::addr::identity::common::{FIRMWARE_VERSION, TEL_ROW_BYTES_MAX};
         let identity = (FIRMWARE_VERSION, TEL_ROW_BYTES_MAX + 1 - FIRMWARE_VERSION);
         let baud = (BAUD_RATE_IDX, 1);
         let floor = (calib::I_WINDOW_MIN_TICKS.addr, 2);
@@ -3573,8 +3576,8 @@ mod tests {
         r.after_burst = Some(Box::new(|c, k| {
             if k == 1 {
                 c.pipe_mut().sim_mut().servo_table_mut(0, |t| {
-                    t.telemetry.common.fault_flags = 1 << 2;
-                    t.telemetry.state.fault_code = 3;
+                    t.telemetry.common.fault_flags = FaultFlags::STALL;
+                    t.telemetry.state.fault_code = FaultCode::Stall;
                 });
             }
         }));
@@ -4166,8 +4169,8 @@ mod tests {
         r.after_burst = Some(Box::new(|c, k| {
             if k == 1 {
                 c.pipe_mut().sim_mut().servo_table_mut(0, |t| {
-                    t.telemetry.common.fault_flags = 1 << 2;
-                    t.telemetry.state.fault_code = 3;
+                    t.telemetry.common.fault_flags = FaultFlags::STALL;
+                    t.telemetry.state.fault_code = FaultCode::Stall;
                 });
             }
         }));

@@ -16,7 +16,7 @@ use anyhow::{Result, bail};
 use osc_client::Id;
 use osc_client::blocking::Client;
 use osc_client::nusb::NusbPipe;
-use osc_protocol::wire::DEFAULT_RESPONSE_DEADLINE_US;
+use osc_servo_abi::table::config::DEFAULT_RESPONSE_DEADLINE_US;
 
 use crate::instrument::seek::Blocked;
 
@@ -68,7 +68,7 @@ pub(crate) fn connect(bus: &Bus, ids: &[Id]) -> Result<Client<NusbPipe>> {
             Some(rate) => eprintln!("bus at {} baud", rate.as_hz()),
             None => bail!("no servo bus found at any supported baud"),
         },
-        s => c.host_baud(crate::parse_rate(s)?)?,
+        s => c.bus_baud(crate::parse_rate(s)?)?,
     }
     for (id, held) in c.sync_response_deadline(ids, bus.deadline)? {
         eprintln!(

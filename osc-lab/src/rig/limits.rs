@@ -8,7 +8,8 @@ use anyhow::{Context, Result, bail};
 use osc_client::Id;
 use osc_client::blocking::Client;
 use osc_client::pipe::Pipe;
-use osc_protocol::table::{CAP_EXPERIMENT, CAPABILITY_FLAGS};
+use osc_servo_abi::table::addr::identity::common::CAPABILITY_FLAGS;
+use osc_servo_abi::table::identity::CapabilityFlags;
 
 use super::battery;
 use super::pump::{read_i32, read_snapshot};
@@ -68,7 +69,7 @@ fn vbus_counts<P: Pipe>(c: &mut Client<P>, id: Id, published: u16) -> Result<u16
             .and_then(|b| b.try_into().ok())
             .unwrap_or([0; 4]),
     );
-    if caps & CAP_EXPERIMENT == 0 {
+    if caps & CapabilityFlags::EXPERIMENT.bits() == 0 {
         return Ok(published);
     }
     Ok(vcounts_of_rail_tap(
@@ -189,7 +190,7 @@ mod tests {
         assert_eq!(read(&mut c, id).unwrap().vbus, 3204);
         testkit::rail_at(&mut c, 1961, 0);
         c.pipe_mut().sim_mut().servo_table_mut(0, |t| {
-            t.identity.common.capability_flags |= CAP_EXPERIMENT;
+            t.identity.common.capability_flags |= CapabilityFlags::EXPERIMENT;
         });
         let vbus = read(&mut c, id).unwrap().vbus;
         let (rail_mv, _) = battery::read(&mut c, id).unwrap();

@@ -351,7 +351,8 @@ mod tests {
     /// after it reads the drop counter alone.
     #[test]
     fn the_line_a_burst_streams_on_is_read_once() {
-        use osc_protocol::table::{BAUD_RATE_IDX, FIRMWARE_VERSION, TEL_ROW_BYTES_MAX};
+        use osc_servo_abi::table::addr::config::common::BAUD_RATE_IDX;
+        use osc_servo_abi::table::addr::identity::common::{FIRMWARE_VERSION, TEL_ROW_BYTES_MAX};
         let identity = (FIRMWARE_VERSION, TEL_ROW_BYTES_MAX + 1 - FIRMWARE_VERSION);
         let baud = (BAUD_RATE_IDX, 1);
         let floor = (calib::I_WINDOW_MIN_TICKS.addr, 2);
@@ -373,8 +374,9 @@ mod tests {
     /// settings lie elsewhere.
     #[test]
     fn a_servo_of_another_layout_is_refused_at_its_identity() {
-        use osc_protocol::table::IDENTITY_END;
-        use osc_protocol::version::pack_version;
+        use osc_servo_abi::table::{IDENTITY_BASE_ADDR, IDENTITY_REGION_SIZE};
+        use osc_servo_abi::version::pack_version;
+        const IDENTITY_END: u16 = IDENTITY_BASE_ADDR + IDENTITY_REGION_SIZE;
         let fw = pack_version(0, 1, 2);
         let mut b = Rig::bench();
         b.c.pipe_mut()
