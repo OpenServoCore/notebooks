@@ -185,39 +185,39 @@
     "unit": "C/count"
   },
   "heat_total_j": {
-    "value": 271.3447483571774,
+    "value": 272.5337873530545,
     "lo": null,
     "hi": null,
     "unit": "J"
   },
   "heat_streamed_j": {
-    "value": 63.78669006327894,
+    "value": 64.97572905915601,
     "lo": null,
     "hi": null,
     "unit": "J"
   },
   "heat_hold_j": {
     "value": 184.30080200012043,
-    "lo": 161.81215864541747,
+    "lo": 161.81215864541744,
     "hi": 225.39140209590613,
     "unit": "J"
   },
   "heat_seek_j": {
     "value": 23.257256293778052,
     "lo": 10.782429476070368,
-    "hi": 45.029115336635115,
+    "hi": 45.02911533663512,
     "unit": "J"
   },
   "heat_free_seek_hi_j": {
-    "value": 67.5944262928526,
+    "value": 78.16097738160485,
     "lo": null,
     "hi": null,
     "unit": "J"
   },
   "heat_unstreamed_share_pct": {
-    "value": 76.49238083675198,
-    "lo": 73.01533752879521,
-    "hi": 80.91402919128348,
+    "value": 76.15865185369363,
+    "lo": 72.64989590018953,
+    "hi": 80.62717465123316,
     "unit": "%"
   },
   "heat_by_sitting_j": {
@@ -280,6 +280,24 @@
       "lo": null,
       "hi": null,
       "unit": "J"
+    },
+    "11": {
+      "value": 0.623118768516617,
+      "lo": null,
+      "hi": null,
+      "unit": "J"
+    },
+    "12": {
+      "value": 0.34715214815302614,
+      "lo": null,
+      "hi": null,
+      "unit": "J"
+    },
+    "13": {
+      "value": 0.21876807920743194,
+      "lo": null,
+      "hi": null,
+      "unit": "J"
     }
   },
   "mean_power_by_sitting_mw": {
@@ -339,6 +357,24 @@
     },
     "10": {
       "value": 12.693370229129119,
+      "lo": null,
+      "hi": null,
+      "unit": "mW"
+    },
+    "11": {
+      "value": 5.20197660867494,
+      "lo": null,
+      "hi": null,
+      "unit": "mW"
+    },
+    "12": {
+      "value": 10.716887888094211,
+      "lo": null,
+      "hi": null,
+      "unit": "mW"
+    },
+    "13": {
+      "value": 5.9132900557602674,
       "lo": null,
       "hi": null,
       "unit": "mW"
