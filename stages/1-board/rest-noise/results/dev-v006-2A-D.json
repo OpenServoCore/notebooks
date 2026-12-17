@@ -1,6 +1,7 @@
 {
   "capture": "telemetry/dev-v006-2A-D/rest-noise/capture-1",
   "notes": "torque-off streams at the control rate, bridge off, bare load on the terminals",
+  "inputs": {},
   "current_noise": {
     "value": 1.08426780297127,
     "lo": 1.0566586981371806,
@@ -31,16 +32,10 @@
     "hi": 1.4938255783661547,
     "unit": "counts rms"
   },
-  "vref_noise": {
-    "value": 1.2805603112435073,
-    "lo": 1.204359763980946,
-    "hi": 1.3369815973747547,
-    "unit": "counts rms"
-  },
   "vdd_v": {
-    "value": 3.2922161884264276,
-    "lo": 3.286713531429655,
-    "hi": 3.2971505996612156,
+    "value": 3.2871028028383003,
+    "lo": null,
+    "hi": null,
     "unit": "V"
   },
   "current_frame_spread": {

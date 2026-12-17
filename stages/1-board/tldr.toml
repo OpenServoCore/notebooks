@@ -133,7 +133,7 @@ label = "VDD at a 3.3 V rail, at rest"
 experiment = "terminal-chain"
 key = "vdd_3v3_v"
 decimals = 2
-confidence = "read from the chip's 1.2 V reference, one level, no spread"
+confidence = "the vdd pass's boot reading of the chip's 1.2 V reference, its first rest standing in on this capture, one level, no spread"
 
 [[constant]]
 label = "VDD at a 3.3 V rail, under the lap"

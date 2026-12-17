@@ -1,0 +1,117 @@
+{
+  "capture": "telemetry/dev-v006-3A-A/current-scale/capture-1",
+  "notes": "DC laps at 100 % duty on the bare 5 ohm and series 15 ohm loads, the DMM in series on its 20 A range; counts over the lap's own torque-off zero = drive_offset_counts + counts_per_a x amps, one line through both loads over the 3.7 V and up laps, 0.23 to 1.35 A; the 3.3 V level sits off the line and is reported apart; the bounds on counts_per_a and drive_offset_counts are the line's standard errors, its statistical spread, and the scale's absolute uncertainty is the meter's class on the 20 A jack, counts_per_a_class_pct of the reading",
+  "inputs": {
+    "stages/0-instruments/dmm/results.json": "a3b5111749ecbdac451724e0e83c6f0a47e20ec1",
+    "stages/0-instruments/power-resistors/results.json": "9a2da720ef3378e34ad62f8cde986900770be6e7",
+    "stages/1-board/rest-noise/results/dev-v006-3A-A.json": "54c061d6fccf0b8f4c9e06128492f9c27149561c"
+  },
+  "counts_per_a": {
+    "value": 907.6627513991193,
+    "lo": 906.9616913975482,
+    "hi": 908.3638114006905,
+    "unit": "counts/A"
+  },
+  "counts_per_a_class_pct": {
+    "value": 2.0,
+    "lo": null,
+    "hi": null,
+    "unit": "% of the reading, the absolute uncertainty on counts_per_a: the DMM's class on the 20 A jack"
+  },
+  "drive_offset_counts": {
+    "value": 3.061958648277726,
+    "lo": 2.5536836643895433,
+    "hi": 3.5702336321659085,
+    "unit": "counts"
+  },
+  "residual_rms_counts": {
+    "value": 1.2853880361762395,
+    "lo": null,
+    "hi": null,
+    "unit": "counts"
+  },
+  "scale_over_nominal_pct": {
+    "value": 1.5654527322419343,
+    "lo": null,
+    "hi": null,
+    "unit": "%"
+  },
+  "amps_range": {
+    "value": 1.35,
+    "lo": 0.232,
+    "hi": 1.35,
+    "unit": "A"
+  },
+  "counts_per_a_bare": {
+    "value": 907.0497162697578,
+    "lo": 905.519897220369,
+    "hi": 908.5795353191467,
+    "unit": "counts/A"
+  },
+  "drive_offset_bare_counts": {
+    "value": 3.6416038396376393,
+    "lo": 2.139873715356461,
+    "hi": 5.143333963918818,
+    "unit": "counts"
+  },
+  "counts_per_a_series": {
+    "value": 911.0607025087971,
+    "lo": 907.9131714322783,
+    "hi": 914.208233585316,
+    "unit": "counts/A"
+  },
+  "drive_offset_series_counts": {
+    "value": 1.8285463378078073,
+    "lo": 0.6407601558617195,
+    "hi": 3.0163325197538953,
+    "unit": "counts"
+  },
+  "counts_per_a_every_lap": {
+    "value": 905.510876973841,
+    "lo": 901.2976530791523,
+    "hi": 909.7241008685298,
+    "unit": "counts/A"
+  },
+  "drive_offset_every_lap_counts": {
+    "value": 6.744315686446044,
+    "lo": 3.8120108274023763,
+    "hi": 9.676620545489712,
+    "unit": "counts"
+  },
+  "direction_counts": {
+    "value": 1.3117215405440639,
+    "lo": 0.1286524349566207,
+    "hi": 2.2011233082938197,
+    "unit": "counts"
+  },
+  "rest_zero_counts": {
+    "value": 1261.0,
+    "lo": 1259.0,
+    "hi": 1262.0,
+    "unit": "counts"
+  },
+  "rest_zero_3v3_counts": {
+    "value": 1260.0,
+    "lo": 1260.0,
+    "hi": 1260.0,
+    "unit": "counts"
+  },
+  "vdd_3v3_v": {
+    "value": 3.1958387516254874,
+    "lo": null,
+    "hi": null,
+    "unit": "V"
+  },
+  "deviation_3v3_bare_pct": {
+    "value": 6.723760591345895,
+    "lo": null,
+    "hi": null,
+    "unit": "%"
+  },
+  "deviation_3v3_series_pct": {
+    "value": 3.366017966213275,
+    "lo": null,
+    "hi": null,
+    "unit": "%"
+  }
+}

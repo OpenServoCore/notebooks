@@ -4,15 +4,15 @@
   "inputs": {
     "stages/0-instruments/camera-tag/results.json": "b79010c81ba1701058c45377e85bd7c3789868ef",
     "stages/1-board/bridge-states/results/dev-v006-2A-D.json": "d5e050edaf991630ba778cb78f44f3073b8f40cb",
-    "stages/1-board/current-scale/results/dev-v006-2A-D.json": "5fbdb93bd77174824fffb47a5b58e6d50e8d66e1",
-    "stages/1-board/pos-coupling/results/dev-v006-2A-D.json": "931280f2323c74184bee8820eda213ace9c10ce1",
+    "stages/1-board/current-scale/results/dev-v006-2A-D.json": "ba68ee878f8feb821eeab9f33685110b3f092eb3",
+    "stages/1-board/pos-coupling/results/dev-v006-2A-D.json": "f975737ed7be6d871743345f7e6a7b73c81c502e",
     "stages/1-board/sample-timing/results/dev-v006-2A-D.json": "6de39d5aa7818cba119048a5ef59028760a03420",
-    "stages/1-board/terminal-chain/results/dev-v006-2A-D.json": "e1249f71a80bcad5c4c1d64301560f66c0bd8582",
+    "stages/1-board/terminal-chain/results/dev-v006-2A-D.json": "03b5083968d818c925ac7acf18090cfab71211e8",
     "stages/1-board/wide-codes/results/dev-v006-2A-D.json": "68f01864e8cba762cf8c680f3078df4ecd4b77fc",
     "stages/3-servo/ladder/results/mg90-d__dev-v006-2A-D.json": "02128bc470f487be558053bc7cc8b1af63dab685",
     "stages/3-servo/load/results/mg90-d__dev-v006-2A-D.json": "7f90adee099ce200694dfd7f957481fe60acdf79",
     "stages/3-servo/pot-table/results/mg90-d__dev-v006-2A-D.json": "4ba5ac0c3a66672a2182d25c4f0001fcfd6c2292",
-    "stages/3-servo/window-term/results/mg90-d__dev-v006-2A-D.json": "2e2f0bdb28a715eae542c80e3910a4c282922c22"
+    "stages/3-servo/window-term/results/mg90-d__dev-v006-2A-D.json": "b317dc81e1eac73da2bd3241b25268db86fa5eb9"
   },
   "plumb_align_clip_s": {
     "value": 10.538753271102905,

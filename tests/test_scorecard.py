@@ -57,13 +57,19 @@ A_PER_COUNT = 1 / CPA
 
 
 def repo(monkeypatch, root):
-    """The repo at `root`, the board's stage 1 conversions in it."""
+    """The repo at `root`, the board's stage 1 conversions in it with every
+    result they name in `inputs`, so a set reads them current."""
     real = results.ROOT
     monkeypatch.setattr(results, "ROOT", root)
-    for src in STAGE1:
+    todo = list(STAGE1)
+    while todo:
+        src = todo.pop()
         dst = root / src.relative_to(real)
+        if dst.exists():
+            continue
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(src, dst)
+        todo += [real / f for f in json.loads(src.read_text()).get("inputs", {})]
 
 
 def plan(segs):

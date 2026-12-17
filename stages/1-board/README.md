@@ -72,7 +72,7 @@ the edges are in timer ticks after the commanded edge, about 0.02 us each.
 | Rail range graded | 7.977 | 3.685 to 7.977, range, lowest to highest meter reading | V | nothing under the low end is graded | [terminal-chain](terminal-chain/terminal-chain.ipynb) |
 | Rail sag per amp, dev board | 0.149 | 0.147 to 0.151, statistical, one standard error of the line | V/A | measured at the connector, the feed diode and the DPS leads | [terminal-chain](terminal-chain/terminal-chain.ipynb) |
 | Terminal difference at a 3.3 V rail over the meter | +12.6 | - | % | not graded, one level with the reference in dropout, no spread | [terminal-chain](terminal-chain/terminal-chain.ipynb) |
-| VDD at a 3.3 V rail, at rest | 3.12 | - | V | read from the chip's 1.2 V reference, one level, no spread | [terminal-chain](terminal-chain/terminal-chain.ipynb) |
+| VDD at a 3.3 V rail, at rest | 3.12 | - | V | the vdd pass's boot reading of the chip's 1.2 V reference, its first rest standing in on this capture, one level, no spread | [terminal-chain](terminal-chain/terminal-chain.ipynb) |
 | VDD at a 3.3 V rail, under the lap | 3.01 | - | V | about, by the rail tap's route, one level, no spread | [terminal-chain](terminal-chain/terminal-chain.ipynb) |
 | Shunt ON edge lag, slow decay, 7.4 V | 47 | 41 to 57, range, lowest to highest of the 24 bursts | ticks | measured, the median, half-plateau crossing | [sample-timing](sample-timing/sample-timing.ipynb) |
 | Shunt ON edge lag, slow decay, 3.7 V | 41 | 33 to 49, range, lowest to highest of the 24 bursts | ticks | measured, the median, half-plateau crossing | [sample-timing](sample-timing/sample-timing.ipynb) |
@@ -101,7 +101,7 @@ the edges are in timer ticks after the commanded edge, about 0.02 us each.
 | First burst after a sign change, leftover volt-seconds | 10 | 4 to 16, range, lowest to highest of the first bursts | uV s | measured | [bridge-states](bridge-states/bridge-states.ipynb) |
 | Pos shift per amp of load current, DC | +0.56 | +0.53 to +0.60, statistical, one standard error of the line over both captures | counts/A | high, the same sign both directions, a rung mean carries about 0.1 count run to run | [pos-coupling](pos-coupling/pos-coupling.ipynb) |
 | Pos shift at partial duty, the largest group | +1.63 | +1.61 to +1.65, statistical, one standard error over 3 repeats x 2 directions | counts | a bound, fast decay 60 % at 7.4 V, repeats across captures to 0.03 counts, mechanism open | [pos-coupling](pos-coupling/pos-coupling.ipynb) |
-| VDD dip at a 100 % onset, 3.7 V | 49.3 | 48.6 to 50.0, statistical, one standard error over the 11 onsets | mV | high, read from vref_raw, over half its peak for 0.5 ms, +20 counts on pos | [pos-coupling](pos-coupling/pos-coupling.ipynb) |
+| VDD dip at a 100 % onset, 3.7 V | 49.2 | 48.5 to 50.0, statistical, one standard error over the 11 onsets | mV | high, read from vref_raw, over half its peak for 0.5 ms, +20 counts on pos | [pos-coupling](pos-coupling/pos-coupling.ipynb) |
 | VDD ripple at the TEL frame | 5.0 | 4.9 to 5.1, statistical, one standard error over the 18 baselines | mV pp | high, read from vref_raw, 2.5 kHz locked to the frame | [pos-coupling](pos-coupling/pos-coupling.ipynb) |
 | Pos floor at rest, frame pattern removed | 0.67 | 0.66 to 0.67, statistical, one standard error over the 18 baselines | counts rms | measured, 0.66 on capture-1 too, 1.08 to 1.13 with the pattern in | [pos-coupling](pos-coupling/pos-coupling.ipynb) |
 | Pos sample noise under drive, frame pattern removed | 0.63 | 0.51 to 0.70, range, lowest to highest of the 432 rungs | counts rms | measured on both captures, 0.66 at rest, 1.0 with the pattern in | [pos-coupling](pos-coupling/pos-coupling.ipynb) |
@@ -206,9 +206,10 @@ the edges are in timer ticks after the commanded edge, about 0.02 us each.
   ranges, the levels in reverse order, and the current channel walked over
   the same codes would say what the rest is.
 - The 3.3 V rail ([current-scale](current-scale/current-scale.ipynb),
-  [terminal-chain](terminal-chain/terminal-chain.ipynb)). The lap rows
-  carry no reading of the chip's 1.2 V reference. A lap that streams it
-  beside the current gives VDD under the lap and what is left after it.
+  [terminal-chain](terminal-chain/terminal-chain.ipynb)). The servo reads
+  the chip's 1.2 V reference once at boot, so VDD under a lap is not in the
+  data. A meter on the 3V3 pin during a lap gives it and what is left after
+  it.
 - The rail tap under a lap ([terminal-chain](terminal-chain/terminal-chain.ipynb)).
   The tap reads 31 to 105 mV under the meter during a lap. A meter at the
   tap's own pad against the chip's ground pin says whether that is between
@@ -333,9 +334,10 @@ How: the same laps with the meter at one node per pass: across the load,
 MOT_A to GND, VSYS to GND. A fine pass with the probes still on VSYS walks
 the rail up in 20 mV steps at rest, the DPS set and not trimmed, so the
 meter is the x axis: the rail tap's scale on a fine grid, and in its residual
-the ADC's own linearity over the codes the tap crosses. The last pass streams
-the chip's 1.2 V reference at rest at every level with no meter: VDD = 1.2 V
-x 4096 / vref_raw.
+the ADC's own linearity over the codes the tap crosses. The last pass rests
+at every level with no meter, and the servo's boot reading of the chip's
+1.2 V reference gives VDD = 1.2 V x 4096 / vref_raw at the 3.3 V level it
+powers up at.
 
 Run: `capture.py load`, `capture.py tap_a`, `capture.py rail`, `capture.py rail-fine`, `capture.py vdd`, then the notebook.
 

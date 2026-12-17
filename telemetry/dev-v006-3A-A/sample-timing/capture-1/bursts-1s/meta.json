@@ -1,0 +1,81 @@
+{
+  "board": {
+    "brake_loop_mohm": 0,
+    "bridge_min_ticks": 27,
+    "crest_sample_ticks": 0,
+    "i_settle_q15": [
+      37138,
+      35303,
+      34342,
+      33918,
+      33643,
+      33470,
+      33374,
+      33259,
+      33213,
+      33156,
+      33103,
+      33052,
+      33020,
+      32982,
+      32938,
+      32900,
+      32868,
+      32841,
+      32824,
+      32806,
+      32785,
+      0,
+      0,
+      0
+    ],
+    "i_settle_start_ticks": 40,
+    "ntc_site": 1,
+    "oc_trip_ma": 2200,
+    "oc_trip_us": 400,
+    "off_lag_q4": 0,
+    "rail_source_mohm": 800,
+    "shunt_on_lag_q4": 0,
+    "shunt_settle_q4": 0,
+    "tap_on_lag_q4": 0,
+    "terminal_offset_q4": 0,
+    "window_scale_q15": 0
+  },
+  "chans": "Diff",
+  "dirs": [
+    1,
+    -1
+  ],
+  "duty_pct": [
+    10,
+    15,
+    25,
+    38
+  ],
+  "fw": 129,
+  "model": 257,
+  "plant": {
+    "lut_band": null,
+    "lut_crc": "0x0000",
+    "lut_nonzero_points": 0,
+    "lut_state": "IDENTITY",
+    "refused_modes": [],
+    "settings": "loaded",
+    "unsaved": true
+  },
+  "pwm_period_ticks": 1200,
+  "rail_mv": 3740.0,
+  "repeats": 3,
+  "rest_ms": 150,
+  "sense": {
+    "gain_milli": 12000,
+    "shunt_r_mohm": 60,
+    "vdd_mv": 3300,
+    "vmotor_div_bot": 1500,
+    "vmotor_div_top": 6800
+  },
+  "settle_ms": 200,
+  "spin_ms": 0,
+  "tick_hz": 20000,
+  "vbus_counts": 0
+}

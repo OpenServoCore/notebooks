@@ -1,0 +1,3 @@
+k,load,volts_set,dps_read,vsys_read,t_start,t_end,folder
+0,rab,3.7,3.950,3.705,1797493355.265,1797493369.077,laps/0
+1,rab,4.2,4.450,4.200,1797493373.059,1797493386.903,laps/1

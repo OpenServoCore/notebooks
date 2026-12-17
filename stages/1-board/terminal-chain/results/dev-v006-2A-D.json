@@ -1,6 +1,12 @@
 {
   "capture": "telemetry/dev-v006-2A-D/terminal-chain/capture-1",
   "notes": "DC laps at 100 % duty on the bare load with the DMM on DC V at one node per pass, plus a 216 point walk of the rail at rest and a vdd pass; scales are counts per volt of the node against the meter, from 3.7 V up; the 3.3 V level is reported apart; the converter's residual on the fine grid is in results/<board>-inl.csv as code, residual_counts; the meter's class on the 20 V range is 0.1 % plus 2 mV from the dmm result",
+  "inputs": {
+    "stages/0-instruments/dmm/results.json": "a3b5111749ecbdac451724e0e83c6f0a47e20ec1",
+    "stages/0-instruments/power-resistors/results.json": "9a2da720ef3378e34ad62f8cde986900770be6e7",
+    "stages/1-board/current-scale/results/dev-v006-2A-D.json": "ba68ee878f8feb821eeab9f33685110b3f092eb3",
+    "stages/1-board/rest-noise/results/dev-v006-2A-D.json": "75c2da4c7270898d341e7b0ed102e9345ec2ffb0"
+  },
   "stream_offset_s": {
     "value": 0.4630516767501831,
     "lo": 0.42305171489715576,
@@ -98,9 +104,9 @@
     "unit": "%"
   },
   "rail_counts_per_v_ratiometric": {
-    "value": 247.9785211043387,
-    "lo": 247.92710076435063,
-    "hi": 248.0299414443268,
+    "value": 246.63536633265107,
+    "lo": 246.5869045931572,
+    "hi": 246.68382807214496,
     "unit": "counts/V"
   },
   "rail_range_v": {
@@ -206,16 +212,10 @@
     "unit": "counts"
   },
   "vdd_v": {
-    "value": 3.2931787008361555,
-    "lo": 3.2868336806565663,
-    "hi": 3.2976082008682073,
+    "value": 3.2871028028383003,
+    "lo": null,
+    "hi": null,
     "unit": "V"
-  },
-  "vdd_mv_per_v": {
-    "value": 2.510458385707164,
-    "lo": 2.092471407906976,
-    "hi": 2.9284453635073517,
-    "unit": "mV/V"
   },
   "vdd_3v3_v": {
     "value": 3.1199424659047224,

@@ -1,6 +1,16 @@
 {
   "capture": "telemetry/mg90-c__dev-v006-2A-D/bemf-coast/trough-4",
   "notes": "compensation grades the board's terms for a low-speed current reading and specifies the dynamic two-zero tracker as the current zero's method, graded against the stage 1 captures, the stage 2 bemf-coast datasets of mg90-c (capture-1, capture-2, low-1, low-meter-3) and mg90-b (capture-1), and mg90-c's trough-4, the recording with the trough sample in every row. awake_step_*: the open bridge 1-20 ms after each coast cut over the cycle's torque-off baseline mean, per rail, mg90-c, the bounds one standard error over the coasts; awake_step_mg90b_counts the same on mg90-b. asleep_zero_counts: the baseline mean per rail. step_shape: the fits of the step against the coast's rail per spin. motor_trough: trough-4's trough sample under the holds, settled rows over the trough baseline, against the same chain's late coast (10 ms past the cut to the end) in its own column (same_column) and in the crest column (crest_column), the bounds one standard error; its duty step, slopes, time and speed terms, and the coast levels reproduced. frame_offset: the trough sample over the crest sample at rest and with the bridge open awake. switching_share: the motor's trough, the dropout rows and the dummy's trough over the open bridge. tracker_replay: the tick-exact port through each of the five datasets' timelines with the motor's measured trough level synthesized at feeding widths, the error against the dataset's own per-rail open bridge; warm = the first chain left out; the variants feed the dummy's level (d), the dropout level (e), the open bridge (b) and a 1 s brake. gate_candidates: per feeding gate, the zero error the widest admitted hold feeds and the real-feed replay's scores. real_feed_replay: the port through trough-4 on its own trough samples per gate, the error against the chain's own late coast; steady = the two rail-step chains out as well. convergence: the exact port under continuous dithered feed. methods_pooled: on the modeled replay, A the tracker, B0 the tracker + slope x (rail - rail at the last feed), B with a rail EWMA, C the asleep zero + mg90-c capture-1's three-rail table by the live rail, Cline the same with the line; warm, the last 200 ms. recommended_form: the tracker alone with the 30 % gate and its constants, its residual stated. comparison: the table and the rail term, the bounds they set, not deliverables. board_terms: each term in rev/s at low speed through mg90-c's own R and Ke. motor_constants: mg90-c's from its own stall pass and coasts, mg90-b's from its stage 2 results.",
+  "inputs": {
+    "stages/1-board/bridge-states/results/dev-v006-2A-D.json": "d5e050edaf991630ba778cb78f44f3073b8f40cb",
+    "stages/1-board/current-scale/results/dev-v006-2A-D.json": "ba68ee878f8feb821eeab9f33685110b3f092eb3",
+    "stages/1-board/opamp-temperature/results/dev-v006-2A-D.json": "9b6089769835282c90bf93ba323e0a89276afa53",
+    "stages/1-board/rest-noise/results/dev-v006-2A-D.json": "75c2da4c7270898d341e7b0ed102e9345ec2ffb0",
+    "stages/1-board/sample-timing/results/dev-v006-2A-D.json": "6de39d5aa7818cba119048a5ef59028760a03420",
+    "stages/1-board/terminal-chain/results/dev-v006-2A-D.json": "03b5083968d818c925ac7acf18090cfab71211e8",
+    "stages/2-motor/bemf-coast/results/mg90-b.json": "3be9f984984e844c472a0a85db76c02bd6b25a3e",
+    "stages/2-motor/rest-resistance/results/mg90-b.json": "f8e18be9cddf449c26bf2706ca81c8f64005df79"
+  },
   "awake_step_counts": {
     "3v7": {
       "value": 2.532816008771915,
@@ -302,19 +312,19 @@
     },
     "over_coast_crest_column_rev_s": {
       "3v7": {
-        "value": 0.10447346329122884,
+        "value": 0.10447346329122897,
         "lo": null,
         "hi": null,
         "unit": "rev/s"
       },
       "5v0": {
-        "value": 0.21748834190139388,
+        "value": 0.21748834190139416,
         "lo": null,
         "hi": null,
         "unit": "rev/s"
       },
       "7v4": {
-        "value": 0.31671894301043385,
+        "value": 0.31671894301043424,
         "lo": null,
         "hi": null,
         "unit": "rev/s"
@@ -876,46 +886,46 @@
     },
     "early_coast_slope_per_100rev_s": {
       "3v7_trough": {
-        "value": -0.06914350126814989,
-        "lo": -0.1620812376587905,
-        "hi": 0.02379423512249075,
+        "value": -0.0691435012681499,
+        "lo": -0.16208123765879046,
+        "hi": 0.02379423512249064,
         "unit": "counts"
       },
       "3v7_crest": {
-        "value": -0.018441046813368805,
-        "lo": -0.12029033913023184,
-        "hi": 0.08340824550349422,
+        "value": -0.018441046813368826,
+        "lo": -0.12029033913023177,
+        "hi": 0.0834082455034941,
         "unit": "counts"
       },
       "5v0_trough": {
-        "value": 0.036768850880463985,
+        "value": 0.03676885088046396,
         "lo": -0.055419896778196476,
-        "hi": 0.12895759853912445,
+        "hi": 0.1289575985391244,
         "unit": "counts"
       },
       "5v0_crest": {
-        "value": 0.08348567611403052,
-        "lo": -0.010022786499358935,
-        "hi": 0.17699413872741998,
+        "value": 0.08348567611403046,
+        "lo": -0.010022786499358963,
+        "hi": 0.17699413872741987,
         "unit": "counts"
       },
       "7v4_trough": {
-        "value": -0.005767400891489487,
-        "lo": -0.10062654988342369,
-        "hi": 0.08909174810044472,
+        "value": -0.0057674008914894844,
+        "lo": -0.10062654988342364,
+        "hi": 0.08909174810044466,
         "unit": "counts"
       },
       "7v4_crest": {
-        "value": 0.03290933464781365,
+        "value": 0.032909334647813634,
         "lo": -0.06509667216365285,
         "hi": 0.13091534145928013,
         "unit": "counts"
       }
     },
     "speed_at_cut_range_rev_s": {
-      "value": 43.46739654878405,
-      "lo": 43.46739654878405,
-      "hi": 316.65173055474963,
+      "value": 43.467396548784066,
+      "lo": 43.467396548784066,
+      "hi": 316.65173055474975,
       "unit": "rev/s"
     },
     "coast_reproduced": {
@@ -1041,7 +1051,7 @@
       "unit": "mA"
     },
     "awake_open_bridge_rev_s": {
-      "value": 0.16987020292212318,
+      "value": 0.16987020292212338,
       "lo": null,
       "hi": null,
       "unit": "rev/s"
@@ -1191,13 +1201,13 @@
         "unit": "counts"
       },
       "rms_200_rev_s": {
-        "value": 0.2153829046088197,
+        "value": 0.21538290460881998,
         "lo": null,
         "hi": null,
         "unit": "rev/s"
       },
       "worst_200_rev_s": {
-        "value": 2.011764234855949,
+        "value": 2.0117642348559515,
         "lo": null,
         "hi": null,
         "unit": "rev/s"
@@ -1247,13 +1257,13 @@
         "unit": "counts"
       },
       "rms_200_rev_s": {
-        "value": 0.2911500167900351,
+        "value": 0.29115001679003544,
         "lo": null,
         "hi": null,
         "unit": "rev/s"
       },
       "worst_200_rev_s": {
-        "value": 2.9891983315405795,
+        "value": 2.9891983315405835,
         "lo": null,
         "hi": null,
         "unit": "rev/s"
@@ -1304,13 +1314,13 @@
           "unit": "counts"
         },
         "rms_200_rev_s": {
-          "value": 0.1839976334711549,
+          "value": 0.1839976334711551,
           "lo": null,
           "hi": null,
           "unit": "rev/s"
         },
         "worst_200_rev_s": {
-          "value": 0.4973795757637678,
+          "value": 0.4973795757637684,
           "lo": null,
           "hi": null,
           "unit": "rev/s"
@@ -1360,13 +1370,13 @@
           "unit": "counts"
         },
         "rms_200_rev_s": {
-          "value": 0.15529252506881494,
+          "value": 0.15529252506881513,
           "lo": null,
           "hi": null,
           "unit": "rev/s"
         },
         "worst_200_rev_s": {
-          "value": 0.4191802095695997,
+          "value": 0.4191802095696002,
           "lo": null,
           "hi": null,
           "unit": "rev/s"
@@ -1416,13 +1426,13 @@
           "unit": "counts"
         },
         "rms_200_rev_s": {
-          "value": 0.1869536673230772,
+          "value": 0.18695366732307742,
           "lo": null,
           "hi": null,
           "unit": "rev/s"
         },
         "worst_200_rev_s": {
-          "value": 1.292491359010732,
+          "value": 1.2924913590107336,
           "lo": null,
           "hi": null,
           "unit": "rev/s"
@@ -1472,13 +1482,13 @@
           "unit": "counts"
         },
         "rms_200_rev_s": {
-          "value": 0.2926567340839309,
+          "value": 0.2926567340839312,
           "lo": null,
           "hi": null,
           "unit": "rev/s"
         },
         "worst_200_rev_s": {
-          "value": 2.011764234855949,
+          "value": 2.0117642348559515,
           "lo": null,
           "hi": null,
           "unit": "rev/s"
@@ -1528,13 +1538,13 @@
           "unit": "counts"
         },
         "rms_200_rev_s": {
-          "value": 0.1682076895637165,
+          "value": 0.16820768956371662,
           "lo": null,
           "hi": null,
           "unit": "rev/s"
         },
         "worst_200_rev_s": {
-          "value": 0.39374536413337363,
+          "value": 0.3937453641333739,
           "lo": null,
           "hi": null,
           "unit": "rev/s"
@@ -1694,9 +1704,9 @@
         "unit": "counts"
       },
       "worst_admitted_rung_rev_s": {
-        "value": 0.35064864400819223,
-        "lo": 0.35064864400819223,
-        "hi": 0.4449559047601327,
+        "value": 0.3506486440081927,
+        "lo": 0.3506486440081927,
+        "hi": 0.44495590476013325,
         "unit": "rev/s"
       },
       "by_rail_worst_counts": {
@@ -1740,13 +1750,13 @@
           "unit": "counts"
         },
         "rms_200_rev_s": {
-          "value": 0.4343243449872407,
+          "value": 0.43432434498724126,
           "lo": null,
           "hi": null,
           "unit": "rev/s"
         },
         "worst_200_rev_s": {
-          "value": 2.1718122493072856,
+          "value": 2.1718122493072882,
           "lo": null,
           "hi": null,
           "unit": "rev/s"
@@ -1796,13 +1806,13 @@
           "unit": "counts"
         },
         "rms_200_rev_s": {
-          "value": 0.316534816240342,
+          "value": 0.3165348162403424,
           "lo": null,
           "hi": null,
           "unit": "rev/s"
         },
         "worst_200_rev_s": {
-          "value": 0.788059959714714,
+          "value": 0.788059959714715,
           "lo": null,
           "hi": null,
           "unit": "rev/s"
@@ -1853,13 +1863,13 @@
             "unit": "counts"
           },
           "rms_200_rev_s": {
-            "value": 0.49733475230300617,
+            "value": 0.4973347523030068,
             "lo": null,
             "hi": null,
             "unit": "rev/s"
           },
           "worst_200_rev_s": {
-            "value": 2.0255804075863164,
+            "value": 2.0255804075863186,
             "lo": null,
             "hi": null,
             "unit": "rev/s"
@@ -1909,13 +1919,13 @@
             "unit": "counts"
           },
           "rms_200_rev_s": {
-            "value": 0.44264669840063553,
+            "value": 0.4426466984006361,
             "lo": null,
             "hi": null,
             "unit": "rev/s"
           },
           "worst_200_rev_s": {
-            "value": 2.1718122493072856,
+            "value": 2.1718122493072882,
             "lo": null,
             "hi": null,
             "unit": "rev/s"
@@ -1965,13 +1975,13 @@
             "unit": "counts"
           },
           "rms_200_rev_s": {
-            "value": 0.34607119594042823,
+            "value": 0.3460711959404287,
             "lo": null,
             "hi": null,
             "unit": "rev/s"
           },
           "worst_200_rev_s": {
-            "value": 0.6622595444045143,
+            "value": 0.6622595444045152,
             "lo": null,
             "hi": null,
             "unit": "rev/s"
@@ -2036,9 +2046,9 @@
         "unit": "counts"
       },
       "worst_admitted_rung_rev_s": {
-        "value": 0.3726593869760129,
-        "lo": 0.3726593869760129,
-        "hi": 0.48149063206560055,
+        "value": 0.3726593869760134,
+        "lo": 0.3726593869760134,
+        "hi": 0.48149063206560117,
         "unit": "rev/s"
       },
       "by_rail_worst_counts": {
@@ -2082,13 +2092,13 @@
           "unit": "counts"
         },
         "rms_200_rev_s": {
-          "value": 0.39148709354877376,
+          "value": 0.39148709354877426,
           "lo": null,
           "hi": null,
           "unit": "rev/s"
         },
         "worst_200_rev_s": {
-          "value": 2.072463259085347,
+          "value": 2.0724632590853496,
           "lo": null,
           "hi": null,
           "unit": "rev/s"
@@ -2138,13 +2148,13 @@
           "unit": "counts"
         },
         "rms_200_rev_s": {
-          "value": 0.32767292316081353,
+          "value": 0.3276729231608139,
           "lo": null,
           "hi": null,
           "unit": "rev/s"
         },
         "worst_200_rev_s": {
-          "value": 0.788059959714714,
+          "value": 0.788059959714715,
           "lo": null,
           "hi": null,
           "unit": "rev/s"
@@ -2195,13 +2205,13 @@
             "unit": "counts"
           },
           "rms_200_rev_s": {
-            "value": 0.42772403442179596,
+            "value": 0.4277240344217965,
             "lo": null,
             "hi": null,
             "unit": "rev/s"
           },
           "worst_200_rev_s": {
-            "value": 2.072463259085347,
+            "value": 2.0724632590853496,
             "lo": null,
             "hi": null,
             "unit": "rev/s"
@@ -2251,13 +2261,13 @@
             "unit": "counts"
           },
           "rms_200_rev_s": {
-            "value": 0.39456001821558817,
+            "value": 0.39456001821558867,
             "lo": null,
             "hi": null,
             "unit": "rev/s"
           },
           "worst_200_rev_s": {
-            "value": 1.5086954606181282,
+            "value": 1.50869546061813,
             "lo": null,
             "hi": null,
             "unit": "rev/s"
@@ -2307,13 +2317,13 @@
             "unit": "counts"
           },
           "rms_200_rev_s": {
-            "value": 0.34607119594042823,
+            "value": 0.3460711959404287,
             "lo": null,
             "hi": null,
             "unit": "rev/s"
           },
           "worst_200_rev_s": {
-            "value": 0.6622595444045143,
+            "value": 0.6622595444045152,
             "lo": null,
             "hi": null,
             "unit": "rev/s"
@@ -2378,9 +2388,9 @@
         "unit": "counts"
       },
       "worst_admitted_rung_rev_s": {
-        "value": 0.564004488220364,
-        "lo": 0.564004488220364,
-        "hi": 0.6948710658767551,
+        "value": 0.5640044882203646,
+        "lo": 0.5640044882203646,
+        "hi": 0.694871065876756,
         "unit": "rev/s"
       },
       "by_rail_worst_counts": {
@@ -2424,13 +2434,13 @@
           "unit": "counts"
         },
         "rms_200_rev_s": {
-          "value": 0.4078292874563958,
+          "value": 0.4078292874563963,
           "lo": null,
           "hi": null,
           "unit": "rev/s"
         },
         "worst_200_rev_s": {
-          "value": 1.5792427527205473,
+          "value": 1.579242752720549,
           "lo": null,
           "hi": null,
           "unit": "rev/s"
@@ -2480,13 +2490,13 @@
           "unit": "counts"
         },
         "rms_200_rev_s": {
-          "value": 0.3654438708063668,
+          "value": 0.36544387080636725,
           "lo": null,
           "hi": null,
           "unit": "rev/s"
         },
         "worst_200_rev_s": {
-          "value": 0.947926055852703,
+          "value": 0.9479260558527041,
           "lo": null,
           "hi": null,
           "unit": "rev/s"
@@ -2537,13 +2547,13 @@
             "unit": "counts"
           },
           "rms_200_rev_s": {
-            "value": 0.3922360020641702,
+            "value": 0.3922360020641707,
             "lo": null,
             "hi": null,
             "unit": "rev/s"
           },
           "worst_200_rev_s": {
-            "value": 1.5244633595426704,
+            "value": 1.5244633595426724,
             "lo": null,
             "hi": null,
             "unit": "rev/s"
@@ -2593,13 +2603,13 @@
             "unit": "counts"
           },
           "rms_200_rev_s": {
-            "value": 0.4068214396013107,
+            "value": 0.4068214396013112,
             "lo": null,
             "hi": null,
             "unit": "rev/s"
           },
           "worst_200_rev_s": {
-            "value": 1.5792427527205473,
+            "value": 1.579242752720549,
             "lo": null,
             "hi": null,
             "unit": "rev/s"
@@ -2649,13 +2659,13 @@
             "unit": "counts"
           },
           "rms_200_rev_s": {
-            "value": 0.4244991579026316,
+            "value": 0.42449915790263215,
             "lo": null,
             "hi": null,
             "unit": "rev/s"
           },
           "worst_200_rev_s": {
-            "value": 0.947926055852703,
+            "value": 0.9479260558527041,
             "lo": null,
             "hi": null,
             "unit": "rev/s"
@@ -2720,9 +2730,9 @@
         "unit": "counts"
       },
       "worst_admitted_rung_rev_s": {
-        "value": 0.564004488220364,
-        "lo": 0.564004488220364,
-        "hi": 0.6948710658767551,
+        "value": 0.5640044882203646,
+        "lo": 0.5640044882203646,
+        "hi": 0.694871065876756,
         "unit": "rev/s"
       },
       "by_rail_worst_counts": {
@@ -2766,13 +2776,13 @@
           "unit": "counts"
         },
         "rms_200_rev_s": {
-          "value": 0.41759731713190573,
+          "value": 0.41759731713190623,
           "lo": null,
           "hi": null,
           "unit": "rev/s"
         },
         "worst_200_rev_s": {
-          "value": 1.5792427527205473,
+          "value": 1.579242752720549,
           "lo": null,
           "hi": null,
           "unit": "rev/s"
@@ -2822,13 +2832,13 @@
           "unit": "counts"
         },
         "rms_200_rev_s": {
-          "value": 0.37662410754219033,
+          "value": 0.37662410754219083,
           "lo": null,
           "hi": null,
           "unit": "rev/s"
         },
         "worst_200_rev_s": {
-          "value": 0.947926055852703,
+          "value": 0.9479260558527041,
           "lo": null,
           "hi": null,
           "unit": "rev/s"
@@ -2879,13 +2889,13 @@
             "unit": "counts"
           },
           "rms_200_rev_s": {
-            "value": 0.42154656489208275,
+            "value": 0.4215465648920833,
             "lo": null,
             "hi": null,
             "unit": "rev/s"
           },
           "worst_200_rev_s": {
-            "value": 1.5244633595426704,
+            "value": 1.5244633595426724,
             "lo": null,
             "hi": null,
             "unit": "rev/s"
@@ -2935,13 +2945,13 @@
             "unit": "counts"
           },
           "rms_200_rev_s": {
-            "value": 0.4068214396013107,
+            "value": 0.4068214396013112,
             "lo": null,
             "hi": null,
             "unit": "rev/s"
           },
           "worst_200_rev_s": {
-            "value": 1.5792427527205473,
+            "value": 1.579242752720549,
             "lo": null,
             "hi": null,
             "unit": "rev/s"
@@ -2991,13 +3001,13 @@
             "unit": "counts"
           },
           "rms_200_rev_s": {
-            "value": 0.4244991579026316,
+            "value": 0.42449915790263215,
             "lo": null,
             "hi": null,
             "unit": "rev/s"
           },
           "worst_200_rev_s": {
-            "value": 0.947926055852703,
+            "value": 0.9479260558527041,
             "lo": null,
             "hi": null,
             "unit": "rev/s"
@@ -3062,13 +3072,13 @@
             "unit": "counts"
           },
           "rms_200_rev_s": {
-            "value": 0.4343243449872407,
+            "value": 0.43432434498724126,
             "lo": null,
             "hi": null,
             "unit": "rev/s"
           },
           "worst_200_rev_s": {
-            "value": 2.1718122493072856,
+            "value": 2.1718122493072882,
             "lo": null,
             "hi": null,
             "unit": "rev/s"
@@ -3118,13 +3128,13 @@
             "unit": "counts"
           },
           "rms_200_rev_s": {
-            "value": 0.316534816240342,
+            "value": 0.3165348162403424,
             "lo": null,
             "hi": null,
             "unit": "rev/s"
           },
           "worst_200_rev_s": {
-            "value": 0.788059959714714,
+            "value": 0.788059959714715,
             "lo": null,
             "hi": null,
             "unit": "rev/s"
@@ -3176,13 +3186,13 @@
             "unit": "counts"
           },
           "rms_200_rev_s": {
-            "value": 0.39148709354877376,
+            "value": 0.39148709354877426,
             "lo": null,
             "hi": null,
             "unit": "rev/s"
           },
           "worst_200_rev_s": {
-            "value": 2.072463259085347,
+            "value": 2.0724632590853496,
             "lo": null,
             "hi": null,
             "unit": "rev/s"
@@ -3232,13 +3242,13 @@
             "unit": "counts"
           },
           "rms_200_rev_s": {
-            "value": 0.32767292316081353,
+            "value": 0.3276729231608139,
             "lo": null,
             "hi": null,
             "unit": "rev/s"
           },
           "worst_200_rev_s": {
-            "value": 0.788059959714714,
+            "value": 0.788059959714715,
             "lo": null,
             "hi": null,
             "unit": "rev/s"
@@ -3290,13 +3300,13 @@
             "unit": "counts"
           },
           "rms_200_rev_s": {
-            "value": 0.4078292874563958,
+            "value": 0.4078292874563963,
             "lo": null,
             "hi": null,
             "unit": "rev/s"
           },
           "worst_200_rev_s": {
-            "value": 1.5792427527205473,
+            "value": 1.579242752720549,
             "lo": null,
             "hi": null,
             "unit": "rev/s"
@@ -3346,13 +3356,13 @@
             "unit": "counts"
           },
           "rms_200_rev_s": {
-            "value": 0.3654438708063668,
+            "value": 0.36544387080636725,
             "lo": null,
             "hi": null,
             "unit": "rev/s"
           },
           "worst_200_rev_s": {
-            "value": 0.947926055852703,
+            "value": 0.9479260558527041,
             "lo": null,
             "hi": null,
             "unit": "rev/s"
@@ -3404,13 +3414,13 @@
             "unit": "counts"
           },
           "rms_200_rev_s": {
-            "value": 0.41759731713190573,
+            "value": 0.41759731713190623,
             "lo": null,
             "hi": null,
             "unit": "rev/s"
           },
           "worst_200_rev_s": {
-            "value": 1.5792427527205473,
+            "value": 1.579242752720549,
             "lo": null,
             "hi": null,
             "unit": "rev/s"
@@ -3460,13 +3470,13 @@
             "unit": "counts"
           },
           "rms_200_rev_s": {
-            "value": 0.37662410754219033,
+            "value": 0.37662410754219083,
             "lo": null,
             "hi": null,
             "unit": "rev/s"
           },
           "worst_200_rev_s": {
-            "value": 0.947926055852703,
+            "value": 0.9479260558527041,
             "lo": null,
             "hi": null,
             "unit": "rev/s"
@@ -3505,7 +3515,7 @@
       "unit": "counts"
     },
     "boot_first_row_rev_s": {
-      "value": -5.0806204097253636,
+      "value": -5.08062040972537,
       "lo": null,
       "hi": null,
       "unit": "rev/s"
@@ -3828,13 +3838,13 @@
         "unit": "counts"
       },
       "rms_200_rev_s": {
-        "value": 0.2153829046088197,
+        "value": 0.21538290460881998,
         "lo": null,
         "hi": null,
         "unit": "rev/s"
       },
       "worst_200_rev_s": {
-        "value": 2.011764234855949,
+        "value": 2.0117642348559515,
         "lo": null,
         "hi": null,
         "unit": "rev/s"
@@ -3892,13 +3902,13 @@
         "unit": "counts"
       },
       "rms_200_rev_s": {
-        "value": 0.22193208597875433,
+        "value": 0.2219320859787546,
         "lo": null,
         "hi": null,
         "unit": "rev/s"
       },
       "worst_200_rev_s": {
-        "value": 1.9607794770566016,
+        "value": 1.960779477056604,
         "lo": null,
         "hi": null,
         "unit": "rev/s"
@@ -3956,13 +3966,13 @@
         "unit": "counts"
       },
       "rms_200_rev_s": {
-        "value": 0.16230534418632311,
+        "value": 0.1623053441863233,
         "lo": null,
         "hi": null,
         "unit": "rev/s"
       },
       "worst_200_rev_s": {
-        "value": 0.5111470364952617,
+        "value": 0.5111470364952624,
         "lo": null,
         "hi": null,
         "unit": "rev/s"
@@ -4020,13 +4030,13 @@
         "unit": "counts"
       },
       "rms_200_rev_s": {
-        "value": 0.1279025759319352,
+        "value": 0.12790257593193533,
         "lo": null,
         "hi": null,
         "unit": "rev/s"
       },
       "worst_200_rev_s": {
-        "value": 0.38574134431861107,
+        "value": 0.38574134431861135,
         "lo": null,
         "hi": null,
         "unit": "rev/s"
@@ -4084,13 +4094,13 @@
         "unit": "counts"
       },
       "rms_200_rev_s": {
-        "value": 0.276816341469979,
+        "value": 0.27681634146997935,
         "lo": null,
         "hi": null,
         "unit": "rev/s"
       },
       "worst_200_rev_s": {
-        "value": 0.6906003607418381,
+        "value": 0.6906003607418385,
         "lo": null,
         "hi": null,
         "unit": "rev/s"
@@ -4187,13 +4197,13 @@
         "unit": "counts"
       },
       "first_spin_above_gate_after_rail_step_rev_s": {
-        "value": 2.072463259085347,
+        "value": 2.0724632590853496,
         "lo": null,
         "hi": null,
         "unit": "rev/s"
       },
       "boot_first_row_rev_s": {
-        "value": -5.0806204097253636,
+        "value": -5.08062040972537,
         "lo": null,
         "hi": null,
         "unit": "rev/s"
@@ -4295,19 +4305,19 @@
   "board_terms": {
     "current_zero_unlearned_rev_s": {
       "3v7": {
-        "value": 1.3417438024512889,
+        "value": 1.3417438024512907,
         "lo": null,
         "hi": null,
         "unit": "rev/s"
       },
       "5v0": {
-        "value": 3.1152043353061285,
+        "value": 3.1152043353061325,
         "lo": null,
         "hi": null,
         "unit": "rev/s"
       },
       "7v4": {
-        "value": 4.99540169360114,
+        "value": 4.9954016936011465,
         "lo": null,
         "hi": null,
         "unit": "rev/s"
@@ -4315,13 +4325,13 @@
     },
     "rail_step_first_spin_rev_s": {
       "3v7_to_5v0": {
-        "value": 1.7734605328548394,
+        "value": 1.7734605328548416,
         "lo": null,
         "hi": null,
         "unit": "rev/s"
       },
       "5v0_to_7v4": {
-        "value": 1.8801973582950116,
+        "value": 1.880197358295014,
         "lo": null,
         "hi": null,
         "unit": "rev/s"
@@ -4348,39 +4358,39 @@
       }
     },
     "switching_share_rev_s": {
-      "value": 0.31671894301043385,
-      "lo": 0.10447346329122884,
-      "hi": 0.3726593869760129,
+      "value": 0.31671894301043424,
+      "lo": 0.10447346329122897,
+      "hi": 0.3726593869760134,
       "unit": "rev/s"
     },
     "frame_offset_rev_s": {
-      "value": 0.16987020292212318,
+      "value": 0.16987020292212338,
       "lo": null,
       "hi": null,
       "unit": "rev/s"
     },
     "tick_of_window_rev_s": {
       "3v7": {
-        "value": 0.21057316461326303,
+        "value": 0.21057316461326311,
         "lo": null,
         "hi": null,
         "unit": "rev/s"
       },
       "5v0": {
-        "value": 0.2845583305584636,
+        "value": 0.2845583305584637,
         "lo": null,
         "hi": null,
         "unit": "rev/s"
       },
       "7v4": {
-        "value": 0.42114632922652606,
+        "value": 0.42114632922652623,
         "lo": null,
         "hi": null,
         "unit": "rev/s"
       }
     },
     "window_scale_at_50ma_rev_s": {
-      "value": 0.18939892486767324,
+      "value": 0.18939892486767343,
       "lo": null,
       "hi": null,
       "unit": "rev/s"
@@ -4392,13 +4402,13 @@
       "unit": "counts"
     },
     "zero_3v3_if_3v7_kept_rev_s": {
-      "value": -8.740774167477202,
+      "value": -8.740774167477214,
       "lo": null,
       "hi": null,
       "unit": "rev/s"
     },
     "zero_tempco_over_35c_rev_s": {
-      "value": 1.1565031153092955,
+      "value": 1.1565031153092968,
       "lo": null,
       "hi": null,
       "unit": "rev/s"
@@ -4442,13 +4452,13 @@
       }
     },
     "gain_drift_at_50ma_35c_rev_s": {
-      "value": 0.09431895520538552,
+      "value": 0.09431895520538562,
       "lo": null,
       "hi": null,
       "unit": "rev/s"
     },
     "scale_at_50ma_rev_s": {
-      "value": 0.7203943462771756,
+      "value": 0.7203943462771764,
       "lo": null,
       "hi": null,
       "unit": "rev/s"
@@ -4463,7 +4473,7 @@
   "motor_constants": {
     "mg90-c": {
       "ke_mv_per_rev_s": {
-        "value": 7.321287446565564,
+        "value": 7.321287446565561,
         "lo": null,
         "hi": null,
         "unit": "mV per rev/s"
@@ -4475,13 +4485,13 @@
         "unit": "coasts"
       },
       "r_ohm": {
-        "value": 4.402044352465747,
-        "lo": 4.283051314067713,
-        "hi": 4.43908076650985,
+        "value": 4.402044352465751,
+        "lo": 4.283051314067715,
+        "hi": 4.4390807665098535,
         "unit": "ohm"
       },
       "rev_s_per_count": {
-        "value": 0.5297438889380123,
+        "value": 0.5297438889380129,
         "lo": null,
         "hi": null,
         "unit": "rev/s"
@@ -4495,13 +4505,13 @@
         "unit": "mV per rev/s"
       },
       "r_ohm": {
-        "value": 4.455291999475678,
-        "lo": 4.383552379419842,
-        "hi": 4.53083637687499,
+        "value": 4.45529199947568,
+        "lo": 4.383552379419845,
+        "hi": 4.530836376874992,
         "unit": "ohm"
       },
       "rev_s_per_count": {
-        "value": 0.534701760166529,
+        "value": 0.5347017601665294,
         "lo": null,
         "hi": null,
         "unit": "rev/s"
@@ -4509,7 +4519,7 @@
     }
   },
   "rev_s_per_count_mg90c": {
-    "value": 0.5297438889380123,
+    "value": 0.5297438889380129,
     "lo": null,
     "hi": null,
     "unit": "rev/s"
