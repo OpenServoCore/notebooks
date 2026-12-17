@@ -21,6 +21,7 @@ carries a `board` block, and `check_meta` holds the entry's compiled
 constants to it. Never edit a number here to silence either error; fix the
 entry or the selection.
 """
+import os
 from dataclasses import dataclass
 from itertools import takewhile
 
@@ -268,9 +269,39 @@ BOARDS = {
               "Rest zero 1355 counts on the current channel against D's 1207, the pull-up and reference "
               "parts' tolerance on a zero that is the difference of two large terms. Other rework to confirm.",
     ),
+    "dev-v006-3A-A": Board(
+        key="dev-v006-3A-A",
+        label="osc-dev-v006 rev 3A, board A",
+        uid="cdab1cf75fbd4860",
+        shunt_mohm=60, shunt_tcr_ppm_per_c=50, gain_milli=12_000,
+        vmotor_div_top=6_800, vmotor_div_bot=1_500,
+        bias_top=470, bias_bot=100, bias_nom_counts=719,
+        vbus_div_top=6_800, vbus_div_bot=1_500, rail_drop_mv=250,
+        ntc_pullup_ohm=10_000, ntc_r25_ohm=10_000, ntc_beta=3950,
+        opa_pullup_ohm=3_300,
+        i_window_min_ticks=64, v_window_min_ticks=93,
+        # compiled firmware constants, not measurements: osc-servo-firmware
+        # boards/osc-dev-v006/3A.toml, `i_settle_gain`, `bridge_min_ticks` and
+        # `rail_source_mohm`, carried over from 2A until this board's stage 1
+        i_settle_start_ticks=40,
+        i_settle_q15=(37138, 35303, 34342, 33918, 33643, 33470, 33374, 33259,
+                      33213, 33156, 33103, 33052, 33020, 32982, 32938, 32900,
+                      32868, 32841, 32824, 32806, 32785),
+        bridge_min_ticks=27,
+        rail_source_mohm=800,
+        notes="R414 60 mOhm, 1 %, 50 ppm per C, 1206, on Kelvin net-ties, with the bare op-amp at Rf 12K / Rg 1K. "
+              "Terminal taps 6K8 over 1K5 returned to the VB node from 470 / 100. VSNS 6K8 / 1K5 to ground. "
+              "3K3 pull-ups from 3V3 to both op-amp inputs. The gain quad, the pull-ups and the dividers are "
+              "1 % 100 ppm thick film; the regulator is 1 %. DRV8837 bridge. Every value here is the part's "
+              "nominal; the stage 1 results carry the measured conversions.",
+    ),
 }
 
-DEFAULT = "dev-v006-2A-D"
+# The board a capture script records to and a notebook reads: OSC_BOARD names
+# a key of BOARDS, board D when unset.
+DEFAULT = os.environ.get("OSC_BOARD", "dev-v006-2A-D")
+if DEFAULT not in BOARDS:
+    raise SystemExit(f"OSC_BOARD={DEFAULT!r} names no board; known: {', '.join(BOARDS)}")
 
 
 def from_meta(meta):
