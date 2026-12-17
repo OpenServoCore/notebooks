@@ -17,6 +17,25 @@ def test_rel_strips_the_repo_root():
     assert results.rel(Path("telemetry/x/capture-1")) == Path("telemetry/x/capture-1")
 
 
+def test_rel_names_a_dataset_through_a_symlinked_telemetry_folder(tmp_path, monkeypatch):
+    root, elsewhere = tmp_path.resolve() / "repo", tmp_path.resolve() / "data"
+    (elsewhere / "board-x" / "rest-noise" / "capture-1").mkdir(parents=True)
+    (root / "telemetry").mkdir(parents=True)
+    (root / "telemetry" / "board-x").symlink_to(elsewhere / "board-x")
+    monkeypatch.setattr(results, "ROOT", root)
+    want = Path("telemetry/board-x/rest-noise/capture-1")
+    through = root / "stages" / "1-board" / "rest-noise" / ".." / ".." / ".." / want
+    # a notebook resolves its capture path, which leaves the repo through the link
+    assert through.resolve().is_relative_to(elsewhere)
+    assert results.rel(through.resolve()) == want
+    assert results.rel(through) == want
+    with pytest.raises(ValueError):
+        results.rel(elsewhere / "board-y")
+    out = results.write("1-board", "rest-noise", through.resolve(), pair="board-x", notes="",
+                        n=results.quantity(1, unit="count"))
+    assert json.loads((root / out).read_text())["capture"] == want.as_posix()
+
+
 def test_write_returns_and_records_repo_relative_paths(tmp_path, monkeypatch):
     monkeypatch.setattr(results, "ROOT", tmp_path)
     out = results.write("0-instruments", "x", tmp_path / "telemetry" / "instruments" / "x" / "capture-1",
