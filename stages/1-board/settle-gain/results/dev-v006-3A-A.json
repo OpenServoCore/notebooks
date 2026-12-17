@@ -1,0 +1,45 @@
+{
+  "capture": "telemetry/dev-v006-3A-A/settle-gain",
+  "notes": "duty ladders on the bare and the series load on a 2S pack with its plug home (capture-3, capture-4), each rung over its own direction's 216-264 tick plateau. settle_gain is unity when every rung from the one at or under i_window_min_ticks to 300 ticks sits within 1 % of its plateau on both loads and both directions, else the earlier low-duty study's table. bias_brake_min_ticks from capture-1's trough grid: the shortest brake whose trough over the rest, and every longer brake's, sits within 1 count of the longest brake's, troughs over 10 % of their crest left out",
+  "inputs": {
+    "stages/0-instruments/power-resistors/results.json": "9a2da720ef3378e34ad62f8cde986900770be6e7"
+  },
+  "settle_gain": {
+    "start_ticks": 40,
+    "q15": [
+      32768,
+      32768,
+      32768,
+      32768,
+      32768,
+      32768,
+      32768,
+      32768,
+      32768,
+      32768,
+      32768,
+      32768,
+      32768,
+      32768,
+      32768,
+      32768,
+      32768,
+      32768,
+      32768,
+      32768,
+      32768
+    ]
+  },
+  "i_window_min_ticks": {
+    "value": 64.0,
+    "lo": null,
+    "hi": null,
+    "unit": "ticks"
+  },
+  "bias_brake_min_ticks": {
+    "value": 840.0,
+    "lo": null,
+    "hi": null,
+    "unit": "ticks"
+  }
+}
