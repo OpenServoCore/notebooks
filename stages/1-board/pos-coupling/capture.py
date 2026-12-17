@@ -13,7 +13,8 @@ dummy and the `osc-bus` and `osc-lab` tools. No meter.
 drives 10 to 100 % both directions on the dummy, 300 ms a rung with a
 torque-off rest between and a torque-off baseline before the grid, and the
 row carries pos, the rail, the NTC, the crest shunt and both terminal taps.
-The duty from the row's segment. Three rails and both decay modes, three
+The duty from the row's segment. Three rails under slow decay (board D also
+had fast decay, which the firmware no longer drives), three
 repeats each, so the current runs from about 70 mA to 1.4 A and each duty
 meets it at three currents. A shift that follows the current whatever the
 duty and the decay, the same sign both directions and present at 100 %
@@ -69,13 +70,13 @@ with open(out / "sweeps.csv", "w", newline="") as f, osc.Limit(laps.LIMIT_COUNTS
         dps_read, vsys = bench.set_vsys(v)
         print(f"VSYS {v} V: rail reads {vsys:.3f} V, DPS {dps_read:.3f} V")
         for r in range(REPEATS):
-            for decay in ("slow", "fast"):
-                folder = f"sweeps/{k}"
-                t0 = time.time()
-                osc.sweep(out / folder, DUTIES, window_ms=WINDOW_MS, baseline_ms=1000, rest_ms=500,
-                          dirs="both", decay=decay, tel_chunks=row)
-                w.writerow([k, v, f"{dps_read:.3f}", f"{vsys:.3f}", decay, r, row, f"{t0:.3f}", f"{time.time():.3f}", folder])
-                f.flush()
-                k += 1
+            # the firmware drives slow decay only; the column stays for the notebook
+            folder = f"sweeps/{k}"
+            t0 = time.time()
+            osc.sweep(out / folder, DUTIES, window_ms=WINDOW_MS, baseline_ms=1000, rest_ms=500,
+                      dirs="both", tel_chunks=row)
+            w.writerow([k, v, f"{dps_read:.3f}", f"{vsys:.3f}", "slow", r, row, f"{t0:.3f}", f"{time.time():.3f}", folder])
+            f.flush()
+            k += 1
 bench.power_down()
 print("wrote", results.rel(out))
