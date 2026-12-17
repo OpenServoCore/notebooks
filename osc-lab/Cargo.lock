@@ -74,6 +74,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0"
 
 [[package]]
+name = "bare-metal"
+version = "0.2.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5deb64efa5bd81e31fcd1938615a6d98c82eafcbcd787162b6f63b91d6bac5b3"
+dependencies = [
+ "rustc_version",
+]
+
+[[package]]
 name = "bbqueue"
 version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -83,6 +92,12 @@ dependencies = [
  "critical-section",
  "maitake-sync",
 ]
+
+[[package]]
+name = "bitfield"
+version = "0.13.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "46afbd2983a5d5a7bd740ccb198caf5b82f45c40c09c0eed36052d91cb92e719"
 
 [[package]]
 name = "bitflags"
@@ -132,6 +147,17 @@ name = "cfg_aliases"
 version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f079e83a288787bcd14a6aea84cee5c87a67c5a3e660c30f557a3d24761b3527"
+
+[[package]]
+name = "ch32-metapac"
+version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b7dc7dd8cf8ab9b6ab9dda79f7d2b3f974acee4111634792ca713c45f801699d"
+dependencies = [
+ "cortex-m",
+ "riscv",
+ "vcell",
+]
 
 [[package]]
 name = "clap"
@@ -187,17 +213,20 @@ checksum = "4bd422bfb4f24a97243f60b6a4443e63d810c925d8da4bb2d8fde26a7c1d57ec"
 
 [[package]]
 name = "control-table"
-version = "0.0.0"
-source = "git+https://github.com/OpenServoCore/open-servo-core?rev=0b1cccf96faa455b3405cc3785aac2737fd50049#0b1cccf96faa455b3405cc3785aac2737fd50049"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "24264e63430ded68b4420639f5e9678f2fb3b41a447b91211124a98cf3f75c6d"
 dependencies = [
+ "bitflags",
  "control-table-derive",
  "heapless",
 ]
 
 [[package]]
 name = "control-table-derive"
-version = "0.0.0"
-source = "git+https://github.com/OpenServoCore/open-servo-core?rev=0b1cccf96faa455b3405cc3785aac2737fd50049#0b1cccf96faa455b3405cc3785aac2737fd50049"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a0c1d6fb1cf2fe7fa838ad45d2bcdb993565ddfc9fd6e705ffe0dffeccdcd6ec"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -231,6 +260,32 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "773648b94d0e5d620f64f280777445740e61fe701025087ec8b57f45c791888b"
 
 [[package]]
+name = "cortex-m"
+version = "0.7.10"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "408ca8c6d703a196b73219fdb68fd8914d4fda90c34e2bd6859d4842f761bd5f"
+dependencies = [
+ "bare-metal",
+ "bitfield",
+ "cortex-m-macros",
+ "critical-section",
+ "embedded-hal 0.2.7",
+ "embedded-hal 1.0.0",
+ "volatile-register",
+]
+
+[[package]]
+name = "cortex-m-macros"
+version = "0.7.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6d1922be58519ad40368fc4ca595a2cefa51a7abf947be3b0c90586dc7dbd0e2"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
 name = "critical-section"
 version = "1.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -258,6 +313,28 @@ dependencies = [
  "libc",
  "objc2",
 ]
+
+[[package]]
+name = "dma-buffers"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0a93d8e6161e8473eaa64f1f77d0af29a800529796c4c18817a7289c8e2f59dc"
+
+[[package]]
+name = "embedded-hal"
+version = "0.2.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "35949884794ad573cf46071e41c9b60efb0cb311e3ca01f7af807af1debc66ff"
+dependencies = [
+ "nb 0.1.3",
+ "void",
+]
+
+[[package]]
+name = "embedded-hal"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "361a90feb7004eca4019fb28352a9465666b24f840f5c3cddf0ff13920590b89"
 
 [[package]]
 name = "embedded-io"
@@ -555,6 +632,21 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "24e0cc5e2c585acbd15c5ce911dff71e1f4d5313f43345873311c4f5efd741cc"
 
 [[package]]
+name = "nb"
+version = "0.1.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "801d31da0513b6ec5214e9bf433a77966320625a37860f910be265be6e18d06f"
+dependencies = [
+ "nb 1.1.0",
+]
+
+[[package]]
+name = "nb"
+version = "1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8d5439c4ad607c3c23abf66de8c8bf57ba8adcd1f129e699851a6e43935d339d"
+
+[[package]]
 name = "nix"
 version = "0.31.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -622,24 +714,57 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
 
 [[package]]
-name = "osc-board-file"
-version = "0.0.0"
-source = "git+https://github.com/OpenServoCore/open-servo-core?rev=0b1cccf96faa455b3405cc3785aac2737fd50049#0b1cccf96faa455b3405cc3785aac2737fd50049"
+name = "osc-adapter-core"
+version = "0.1.0"
+source = "git+https://github.com/OpenServoCore/osc-adapter-core?branch=main#3339e54e4f0decc2c6dfaf4ac4dabd15b936058a"
 dependencies = [
+ "dma-buffers",
+ "osc-adapter-protocol",
+ "osc-bus-controller",
+ "osc-protocol",
+]
+
+[[package]]
+name = "osc-adapter-protocol"
+version = "0.1.0"
+source = "git+https://github.com/OpenServoCore/osc-adapter-protocol?branch=main#0a92096f95b3d59a8720188bebc84e3eb6decb07"
+
+[[package]]
+name = "osc-board-config"
+version = "0.1.0"
+source = "git+https://github.com/OpenServoCore/osc-servo-firmware?branch=main#e4df189de38c5539f4482eb93c0a36807a729c58"
+
+[[package]]
+name = "osc-board-spec"
+version = "0.1.0"
+source = "git+https://github.com/OpenServoCore/osc-board-spec?branch=main#cb5771f06a2ab79e3fbad4adee1604a8d4162f0d"
+dependencies = [
+ "ch32-metapac",
  "toml",
+]
+
+[[package]]
+name = "osc-bus-controller"
+version = "0.1.0"
+source = "git+https://github.com/OpenServoCore/osc-bus-controller?branch=main#e8745b243249871ec20c259ed4f86c8c91e25ab8"
+dependencies = [
+ "dma-buffers",
+ "osc-protocol",
+ "osc-servo-abi",
 ]
 
 [[package]]
 name = "osc-client"
 version = "0.1.0"
-source = "git+https://github.com/OpenServoCore/open-servo-core?rev=0b1cccf96faa455b3405cc3785aac2737fd50049#0b1cccf96faa455b3405cc3785aac2737fd50049"
+source = "git+https://github.com/OpenServoCore/osc-client?branch=main#c41fc3dd70cdcb58b41d9b780e51f3fd560a04a8"
 dependencies = [
  "futures-lite",
  "futures-timer",
  "nusb",
- "osc-host",
+ "osc-adapter-protocol",
  "osc-integration",
  "osc-protocol",
+ "osc-servo-abi",
  "osc-servo-core",
  "serde",
  "serde_json",
@@ -647,23 +772,21 @@ dependencies = [
 ]
 
 [[package]]
-name = "osc-host"
-version = "0.0.0"
-source = "git+https://github.com/OpenServoCore/open-servo-core?rev=0b1cccf96faa455b3405cc3785aac2737fd50049#0b1cccf96faa455b3405cc3785aac2737fd50049"
-dependencies = [
- "osc-protocol",
-]
-
-[[package]]
 name = "osc-integration"
-version = "0.0.0"
-source = "git+https://github.com/OpenServoCore/open-servo-core?rev=0b1cccf96faa455b3405cc3785aac2737fd50049#0b1cccf96faa455b3405cc3785aac2737fd50049"
+version = "0.1.0"
+source = "git+https://github.com/OpenServoCore/osc-integration?branch=main#f8fb9dadb454b95dc763a9a683e1d75b019f5b3f"
 dependencies = [
  "control-table",
+ "dma-buffers",
+ "heapless",
  "log",
- "osc-board-file",
- "osc-host",
+ "osc-adapter-core",
+ "osc-adapter-protocol",
+ "osc-board-config",
+ "osc-board-spec",
+ "osc-bus-controller",
  "osc-protocol",
+ "osc-servo-abi",
  "osc-servo-core",
  "osc-servo-drivers",
  "tinyboot-protocol",
@@ -675,50 +798,58 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "clap",
- "control-table",
  "ctrlc",
  "osc-client",
  "osc-protocol",
+ "osc-servo-abi",
  "osc-servo-core",
  "serde_json",
 ]
 
 [[package]]
-name = "osc-log"
-version = "0.0.0"
-source = "git+https://github.com/OpenServoCore/open-servo-core?rev=0b1cccf96faa455b3405cc3785aac2737fd50049#0b1cccf96faa455b3405cc3785aac2737fd50049"
+name = "osc-protocol"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1676756a0eefe05a5df774f9b135193234c148378a1a00b75a01cd9e18d76c01"
 dependencies = [
- "log",
+ "dma-buffers",
 ]
 
 [[package]]
-name = "osc-protocol"
-version = "0.0.0"
-source = "git+https://github.com/OpenServoCore/open-servo-core?rev=0b1cccf96faa455b3405cc3785aac2737fd50049#0b1cccf96faa455b3405cc3785aac2737fd50049"
+name = "osc-servo-abi"
+version = "0.1.0"
+source = "git+https://github.com/OpenServoCore/osc-servo-abi?branch=main#ac52844299aa20ebea57f197ba67cd477dab82d0"
+dependencies = [
+ "bitflags",
+ "control-table",
+ "osc-protocol",
+]
 
 [[package]]
 name = "osc-servo-core"
-version = "0.2.0"
-source = "git+https://github.com/OpenServoCore/open-servo-core?rev=0b1cccf96faa455b3405cc3785aac2737fd50049#0b1cccf96faa455b3405cc3785aac2737fd50049"
+version = "0.2.1"
+source = "git+https://github.com/OpenServoCore/osc-servo-core?branch=main#213a28b11292a7133fa5711a79a05f30a760f997"
 dependencies = [
  "bbqueue",
- "bitflags",
  "control-table",
  "critical-section",
  "heapless",
- "osc-log",
+ "log",
  "osc-protocol",
+ "osc-servo-abi",
  "portable-atomic",
 ]
 
 [[package]]
 name = "osc-servo-drivers"
-version = "0.0.0"
-source = "git+https://github.com/OpenServoCore/open-servo-core?rev=0b1cccf96faa455b3405cc3785aac2737fd50049#0b1cccf96faa455b3405cc3785aac2737fd50049"
+version = "0.1.0"
+source = "git+https://github.com/OpenServoCore/osc-servo-drivers?branch=main#7150bd563547dd82782aee17ab878880494ad370"
 dependencies = [
+ "control-table",
+ "dma-buffers",
  "heapless",
- "osc-log",
  "osc-protocol",
+ "osc-servo-abi",
  "osc-servo-core",
 ]
 
@@ -727,6 +858,12 @@ name = "parking"
 version = "2.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f38d5652c16fde515bb1ecef450ab0f6a219d619a7274976324d5e377f7dceba"
+
+[[package]]
+name = "pastey"
+version = "0.2.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2ee67f1008b1ba2321834326597b8e186293b049a023cdef258527550b9935b4"
 
 [[package]]
 name = "pin-project"
@@ -796,6 +933,45 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4"
 
 [[package]]
+name = "riscv"
+version = "0.16.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e42cdafa0aa3f0f956b7993cace26de5dafff7bb4f2c5b1dcb2c3723f4267a4f"
+dependencies = [
+ "critical-section",
+ "embedded-hal 1.0.0",
+ "pastey",
+ "riscv-macros",
+ "riscv-types",
+]
+
+[[package]]
+name = "riscv-macros"
+version = "0.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6ad9f6dda08d90d091bc0743967cab369b8fe39ea74b26783ba2ca5c0ce39e86"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
+name = "riscv-types"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d3f2ad9f15a07f4a0e1677124f9120ce7e83ab7e1ca7186af0ca9da529b62e80"
+
+[[package]]
+name = "rustc_version"
+version = "0.2.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "138e3e0acb6c9fb258b19b67cb8abd63c00679d2851805ea151465464fe9030a"
+dependencies = [
+ "semver",
+]
+
+[[package]]
 name = "rustix"
 version = "0.38.44"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -819,6 +995,21 @@ name = "scoped-tls"
 version = "1.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e1cf6437eb19a8f4a6cc0f7dca544973b0b78843adbfeb3683d1a94a0024a294"
+
+[[package]]
+name = "semver"
+version = "0.9.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1d7eb9ef2c18661902cc47e535f9bc51b78acd254da71d375c2f6720d9a40403"
+dependencies = [
+ "semver-parser",
+]
+
+[[package]]
+name = "semver-parser"
+version = "0.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "388a1df253eca08550bef6c72392cfe7c30914bf41df5269b68cbd6ff8f570a3"
 
 [[package]]
 name = "send_wrapper"
@@ -1076,6 +1267,27 @@ name = "valuable"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ba73ea9cf16a25df0c8caa16c51acb937d5712a8429db78a3ee29d5dcacd3a65"
+
+[[package]]
+name = "vcell"
+version = "0.1.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "77439c1b53d2303b20d9459b1ade71a83c716e3f9c34f3228c00e6f185d6c002"
+
+[[package]]
+name = "void"
+version = "1.0.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6a02e4885ed3bc0f2de90ea6dd45ebcbb66dacffe03547fadbb0eeae2770887d"
+
+[[package]]
+name = "volatile-register"
+version = "0.2.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "de437e2a6208b014ab52972a27e59b33fa2920d3e00fe05026167a1c509d19cc"
+dependencies = [
+ "vcell",
+]
 
 [[package]]
 name = "wasm-bindgen"

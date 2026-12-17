@@ -2140,7 +2140,7 @@ mod tests {
         ];
         let span = calib::BOARD.addr..=calib::BOARD.addr + calib::BOARD.width as u16;
         for name in FACTS {
-            let f = osc_servo_core::regions::ControlTable::FIELDS
+            let f = osc_servo_abi::table::ControlTable::FIELDS
                 .iter()
                 .find(|f| f.name == name)
                 .unwrap_or_else(|| panic!("{name}"));

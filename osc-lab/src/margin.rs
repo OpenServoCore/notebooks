@@ -25,8 +25,8 @@ use anyhow::{Context, Result};
 use osc_client::Id;
 use osc_client::descriptor::{self as desc, Descriptor, Value};
 use osc_protocol::tel::{Chunk, Chunks};
+use osc_servo_abi::table::control::{INJECT_ACCEL_MAX_Q88, INJECT_HALF_PERIODS_MAX};
 use osc_servo_core::kernel::DECIM_MED;
-use osc_servo_core::regions::control::{INJECT_ACCEL_MAX_Q88, INJECT_HALF_PERIODS_MAX};
 
 use crate::instrument::frame::{TelFrame, span};
 use crate::instrument::regs::{control, telemetry};
@@ -1188,6 +1188,7 @@ mod tests {
     use crate::rig::pump::BurstCap;
     use crate::rig::testkit::{Rig, Sent};
     use crate::track::exit_code;
+    use osc_servo_abi::table::telemetry::{FaultCode, FaultFlags};
 
     #[derive(clap::Parser)]
     struct Cli {
@@ -1519,8 +1520,8 @@ mod tests {
         r.after_burst = Some(Box::new(|c, k| {
             if k == 1 {
                 c.pipe_mut().sim_mut().servo_table_mut(0, |t| {
-                    t.telemetry.common.fault_flags = 1 << 2;
-                    t.telemetry.state.fault_code = 3;
+                    t.telemetry.common.fault_flags = FaultFlags::STALL;
+                    t.telemetry.state.fault_code = FaultCode::Stall;
                 });
             }
         }));
@@ -1573,8 +1574,6 @@ mod tests {
     /// meta's `ended` carry both, the firmware's flags and code first.
     #[test]
     fn a_burst_the_rows_and_the_servo_both_trip_names_both() {
-        use osc_client::store_state::fault;
-        use osc_servo_core::kernel::phases::loops::faults::BIT_POSITION_ERROR;
         let mut r = rig(true);
         let argv = [&SMALL[..], &["--guard-hi", "2600"]].concat();
         let (mut cfg, mut sweep) = prepare(&mut r, &parse(&argv)).unwrap();
@@ -1582,8 +1581,8 @@ mod tests {
         r.after_burst = Some(Box::new(|c, k| {
             if k == 0 {
                 c.pipe_mut().sim_mut().servo_table_mut(0, |t| {
-                    t.telemetry.common.fault_flags = BIT_POSITION_ERROR;
-                    t.telemetry.state.fault_code = fault::POSITION_ERROR;
+                    t.telemetry.common.fault_flags = FaultFlags::POSITION_ERROR;
+                    t.telemetry.state.fault_code = FaultCode::PositionError;
                 });
             }
         }));
@@ -1913,8 +1912,8 @@ mod tests {
             r.after_burst = Some(Box::new(move |c, k| {
                 if k == at {
                     c.pipe_mut().sim_mut().servo_table_mut(0, |t| {
-                        t.telemetry.common.fault_flags = 1 << 2;
-                        t.telemetry.state.fault_code = 3;
+                        t.telemetry.common.fault_flags = FaultFlags::STALL;
+                        t.telemetry.state.fault_code = FaultCode::Stall;
                     });
                 }
             }));

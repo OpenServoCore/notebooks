@@ -10,7 +10,7 @@ use osc_client::descriptor::Descriptor;
 use osc_client::pipe::Pipe;
 use osc_client::pos_lut::{INTERVALS, state};
 use osc_client::store_state::StoreState;
-use osc_protocol::crc::osc_crc;
+use osc_protocol::crc::checksum;
 use osc_servo_core::pos_lut::GRID;
 use serde_json::{Value, json};
 
@@ -42,7 +42,7 @@ impl Lut {
     /// value.
     pub(crate) fn crc(&self) -> u16 {
         let bytes: Vec<u8> = self.points.iter().flat_map(|k| k.to_le_bytes()).collect();
-        osc_crc(&bytes)
+        checksum(&bytes)
     }
 
     pub(crate) fn nonzero(&self) -> usize {
@@ -97,6 +97,12 @@ mod tests {
     use super::*;
     use osc_client::store_state::{CALIB_DEFAULTS, UNSAVED};
 
+    fn store(status: u8, refused: u8, refused_modes: Vec<String>) -> StoreState {
+        let mut s = StoreState::default();
+        (s.status, s.refused, s.refused_modes) = (status, refused, refused_modes);
+        s
+    }
+
     fn bent() -> Lut {
         let mut points = [0i16; INTERVALS];
         for (k, c) in points.iter_mut().enumerate().take(220).skip(35) {
@@ -136,12 +142,7 @@ mod tests {
     fn snapshot_records_table_and_store() {
         let a = Snapshot {
             lut: bent(),
-            store: StoreState {
-                status: 0,
-                refused: 0,
-                fault_code: 0,
-                refused_modes: Vec::new(),
-            },
+            store: store(0, 0, Vec::new()),
         };
         let j = a.json();
         assert_eq!(j["lut_state"], "LIVE");
@@ -158,12 +159,7 @@ mod tests {
                 state: state::IDENTITY,
                 points: [0; INTERVALS],
             },
-            store: StoreState {
-                status: CALIB_DEFAULTS | UNSAVED,
-                refused: 1 << 3,
-                fault_code: 0,
-                refused_modes: vec!["Position".into()],
-            },
+            store: store(CALIB_DEFAULTS | UNSAVED, 1 << 3, vec!["Position".into()]),
         };
         let j = b.json();
         assert_eq!(j["settings"], "defaults: CALIB");

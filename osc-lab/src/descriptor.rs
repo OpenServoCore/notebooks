@@ -1,60 +1,18 @@
-//! The servo's descriptor: the built-in one is the pinned firmware's own
-//! control table (`ControlTable::FIELDS`, the source the firmware repo
-//! exports its descriptor JSON from), overlaid by any operator descriptor in
-//! the config dir. Types, selection and the value codec live in
-//! `osc_client::descriptor`.
+//! The servo's descriptor: the built-in one is the descriptor osc-servo-abi
+//! exports from its control table (`ControlTable::FIELDS`), overlaid by any
+//! operator descriptor in the config dir. Types, selection and the value
+//! codec live in `osc_client::descriptor`.
 
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
-use control_table::descriptor::FieldKind;
-use osc_client::descriptor::{Access, Descriptor, Field, Kind, Registry, Selection, Variant};
-use osc_protocol::models::MODEL_OSC_SERVO;
-use osc_protocol::version::unpack_version;
-use osc_servo_core::regions::ControlTable;
+use osc_client::descriptor::{Descriptor, Field, Registry, Selection};
+use osc_servo_abi::version::unpack_version;
 
-/// The descriptor of the firmware this tool was built against.
+/// The descriptor of the table layout this tool was built against, the
+/// newest one osc-servo-abi ships.
 pub fn builtin() -> Descriptor {
-    let fields = ControlTable::FIELDS
-        .iter()
-        .map(|d| {
-            let (kind, variants) = match d.kind {
-                FieldKind::UInt => (Kind::Uint, Vec::new()),
-                FieldKind::Int => (Kind::Int, Vec::new()),
-                FieldKind::Bool => (Kind::Bool, Vec::new()),
-                FieldKind::Bytes => (Kind::Bytes, Vec::new()),
-                FieldKind::Enum(vs) => (
-                    Kind::Enum,
-                    vs.iter()
-                        .map(|v| Variant {
-                            name: v.name.into(),
-                            value: v.value,
-                        })
-                        .collect(),
-                ),
-            };
-            Field {
-                name: d.name.into(),
-                addr: d.addr,
-                width: d.width,
-                access: if d.writable { Access::Rw } else { Access::Ro },
-                kind,
-                min: d.min.map(i64::from),
-                max: d.max.map(i64::from),
-                variants,
-            }
-        })
-        .collect();
-    let (firmware_major, firmware_minor, _) = unpack_version(osc_servo_core::FIRMWARE_VERSION);
-    Descriptor {
-        format: osc_client::descriptor::FORMAT,
-        model: "osc-servo".into(),
-        model_number: MODEL_OSC_SERVO,
-        firmware_major,
-        firmware_minor,
-        table_size: core::mem::size_of::<ControlTable>() as u16,
-        fields,
-    }
+    Descriptor::parse(osc_servo_abi::descriptors::CURRENT).expect("the ABI's own descriptor parses")
 }
 
 /// The built-in overlaid by every external descriptor; an external file
@@ -76,8 +34,8 @@ pub fn load() -> Result<Registry> {
 /// Pick the descriptor for a servo-reported (model, packed fw). Returns the
 /// selection plus any advisory note to print at the call site. A servo of
 /// another table layout gets the client's update message whatever
-/// descriptor names it: the captures take their registers from the pinned
-/// core, not from a descriptor.
+/// descriptor names it: the captures take their registers from
+/// osc-servo-abi's table, not from a descriptor.
 pub fn select(reg: &Registry, model: u16, fw: u16) -> Result<(&Descriptor, Option<String>)> {
     if !osc_client::layout_matches(fw) {
         return Err(osc_client::Error::Layout { fw }.into());
@@ -96,7 +54,7 @@ pub fn select(reg: &Registry, model: u16, fw: u16) -> Result<(&Descriptor, Optio
             "no descriptor for model {model:#06x} fw {major}.{minor}; newest known {a}.{b}\ndrop a matching *.json in {}",
             external_dir().display(),
         ),
-        Selection::UnknownModel => {}
+        _ => {}
     }
     let known: Vec<&Descriptor> = reg.iter().collect();
     // model 0 is unassigned (unprovisioned or dev firmware). With exactly
@@ -178,6 +136,7 @@ pub fn field<'a>(d: &'a Descriptor, name: &str) -> Result<&'a Field> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use osc_servo_abi::table::ControlTable;
 
     /// The built-in names the servo model and its fw, and carries every
     /// field the capture reads by name.
@@ -202,7 +161,7 @@ mod tests {
     /// message, an operator descriptor of its own minor or not.
     #[test]
     fn a_servo_of_another_minor_gets_the_update_message() {
-        let fw = osc_protocol::version::pack_version(0, 1, 2);
+        let fw = osc_servo_abi::version::pack_version(0, 1, 2);
         let mut older = builtin();
         older.firmware_minor = 1;
         for reg in [vec![builtin()], vec![builtin(), older]] {

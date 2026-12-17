@@ -1,9 +1,9 @@
-//! Register addresses the captures read and write, by name from the pinned
-//! servo core's control table: a name the table lacks or holds twice, or a
-//! width it does not give the field, fails the build.
+//! Register addresses the captures read and write, by name from
+//! osc-servo-abi's control table: a name the table lacks or holds twice, or
+//! a width it does not give the field, fails the build.
 
-use control_table::descriptor::FieldDesc;
-use osc_servo_core::regions::ControlTable;
+use osc_servo_abi::control_table::descriptor::FieldDesc;
+use osc_servo_abi::table::ControlTable;
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub struct Reg {
@@ -229,7 +229,7 @@ pub mod telemetry {
     /// The chip's 1.2 V reference, read once at boot (REFS, not the tick
     /// block); 0 = no reading.
     pub const VREF_RAW: Reg = field("vref_raw", 2);
-    /// `osc_servo_core::regions::telemetry::tick_flag` bits.
+    /// `osc_servo_abi::table::telemetry::TickFlags` bits.
     pub const TICK_FLAGS: Reg = field("tick_flags", 2);
     /// Published at the medium step: a TEL row carries it as last
     /// published, up to a tick old.

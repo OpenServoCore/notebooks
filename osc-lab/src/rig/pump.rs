@@ -13,6 +13,9 @@ use osc_client::pipe::Pipe;
 use osc_client::{BaudRate, Id, Inst, Opcode, Outcome, ResultCode};
 use osc_protocol::build;
 use osc_protocol::tel::{self, Chunks};
+use osc_servo_abi::table::TABLE_BYTES;
+use osc_servo_abi::table::identity::CapabilityFlags;
+use osc_servo_abi::tel::{BAUD, ROW_BYTES_MAX, RowCheck};
 
 use super::servo::Servo;
 use super::snapshot::{read_bool, read_u16};
@@ -222,8 +225,8 @@ pub(crate) fn check_tel_chunks(chunks: Chunks) -> Result<Chunks> {
             "TEL chunks {} are not a row: each chunk starts and ends on an even address \
              below {}, the first one is not empty, and the row is at most {} B",
             chunks_text(&chunks),
-            tel::TABLE_BYTES,
-            tel::ROW_BYTES_MAX
+            TABLE_BYTES,
+            ROW_BYTES_MAX
         );
     }
     Ok(chunks)
@@ -264,7 +267,7 @@ pub(crate) struct Identity {
 impl Identity {
     /// The servo runs the experiment image (kernel sec 2.7).
     pub(crate) fn experiment(&self) -> bool {
-        self.caps & osc_protocol::table::CAP_EXPERIMENT != 0
+        self.caps & CapabilityFlags::EXPERIMENT.bits() != 0
     }
 }
 
@@ -298,8 +301,9 @@ impl TelLine {
 }
 
 pub(crate) fn identity<P: Pipe>(c: &mut Client<P>, id: Id) -> Result<Identity> {
-    use osc_protocol::table::{
-        BAUD_RATE_IDX, CAP_TEL_ROWS, CAPABILITY_FLAGS, FIRMWARE_VERSION, TEL_ROW_BYTES_MAX,
+    use osc_servo_abi::table::addr::config::common::BAUD_RATE_IDX;
+    use osc_servo_abi::table::addr::identity::common::{
+        CAPABILITY_FLAGS, FIRMWARE_VERSION, TEL_ROW_BYTES_MAX,
     };
     let n = TEL_ROW_BYTES_MAX + 1 - FIRMWARE_VERSION;
     let raw = c.read(id, FIRMWARE_VERSION, n).context("identity read")?;
@@ -314,7 +318,7 @@ pub(crate) fn identity<P: Pipe>(c: &mut Client<P>, id: Id) -> Result<Identity> {
         return Err(osc_client::Error::Layout { fw }.into());
     }
     let caps = u32::from_le_bytes(at(CAPABILITY_FLAGS, 4)?.try_into()?);
-    if caps & CAP_TEL_ROWS == 0 {
+    if caps & CapabilityFlags::TEL_ROWS.bits() == 0 {
         bail!("the servo publishes no TEL row limits: its firmware predates packed TEL rows");
     }
     let max = at(TEL_ROW_BYTES_MAX, 1)?[0];
@@ -335,13 +339,13 @@ pub(crate) fn identity<P: Pipe>(c: &mut Client<P>, id: Id) -> Result<Identity> {
 /// B, or why not in words. The servo acks an arm at any other rate and
 /// never streams.
 pub(crate) fn admit_tel_chunks(chunks: Chunks, baud: BaudRate, max: usize) -> Result<Chunks> {
-    if baud != tel::BAUD {
+    if baud != BAUD {
         bail!(
             "TEL streams at {} Mbaud only and the bus runs at {} kbaud: raise the bus rate to \
              {}M, and use a short cable with good contacts",
-            tel::BAUD.as_hz() / 1_000_000,
+            BAUD.as_hz() / 1_000_000,
             baud.as_hz() / 1000,
-            tel::BAUD.as_hz() / 1_000_000
+            BAUD.as_hz() / 1_000_000
         );
     }
     let row = check_tel_chunks(chunks)?.row_bytes();
@@ -563,8 +567,7 @@ mod tests {
     use crate::instrument::frame::{RowBytes, TEL_RAW, table_row, window_valid};
     use crate::instrument::limits::PERMIT_REFRESH_MS;
     use crate::rig::testkit::Rig;
-    use osc_client::fake::tick_flag;
-    use osc_client::fake::{FakePipe, tel_sample};
+    use osc_client::fake::{FakePipe, TickFlags, tel_sample};
     use osc_protocol::tel::Chunk;
 
     /// The static-load row and the rest row the notebooks stream.
@@ -669,7 +672,7 @@ mod tests {
                 let want = TelFrame {
                     tick: f.tick,
                     window_valid: if sel(t::TICK_FLAGS) {
-                        s.tick_flags & tick_flag::I_VALID != 0
+                        s.tick_flags.contains(TickFlags::I_VALID)
                     } else {
                         duty.is_some_and(|d| window_valid(d, floor))
                     },

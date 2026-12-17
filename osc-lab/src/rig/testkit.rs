@@ -7,14 +7,15 @@ use osc_client::blocking::Client;
 use osc_client::fake::{FakePipe, TelSample};
 use osc_client::{BaudRate, Id, Inst, Opcode};
 use osc_protocol::tel::Chunks;
-use osc_servo_core::kernel::phases::loops::faults::{BIT_DEADMAN, CODE_DEADMAN};
 
 use super::pump::{BurstCap, BurstStats, exchange_tel_burst, read_snapshot, write_reg};
 use super::servo::{Between, Memo, Servo};
 use crate::instrument::frame::{TelFrame, TelemetrySnapshot};
 use crate::instrument::regs::{Reg, calib, config, control};
+use osc_servo_abi::table::Mode as CtMode;
+use osc_servo_abi::table::control::INJECT_HALF_PERIODS_MAX;
+use osc_servo_abi::table::telemetry::{FaultCode, FaultFlags, ModeSet};
 use osc_servo_core::kernel::DECIM_MED;
-use osc_servo_core::regions::control::{INJECT_HALF_PERIODS_MAX, Mode as CtMode};
 
 /// The in-process servo stack at `rate`, calibrated and identified like the
 /// bench servo: limit 280, speed ceiling 1500 c/s, stall yield 168
@@ -170,7 +171,7 @@ impl Rig {
     pub(crate) fn plant_at(shaft: i32, honors_stimulus: bool) -> Self {
         let mut r = Self::bench();
         r.c.pipe_mut().sim_mut().servo_table_mut(0, |t| {
-            t.telemetry.state.refused_modes = 0;
+            t.telemetry.state.refused_modes = ModeSet::empty();
         });
         r.plant = Some(Plant {
             shaft,
@@ -260,8 +261,8 @@ impl Rig {
     /// The `fault_flags` bit and `fault_code` the kernel latches, or 0, 0.
     pub(crate) fn latch(&mut self, flags: u8, code: u8) {
         self.c.pipe_mut().sim_mut().servo_table_mut(0, |t| {
-            t.telemetry.common.fault_flags = flags;
-            t.telemetry.state.fault_code = code;
+            t.telemetry.common.fault_flags = FaultFlags::from_bits_retain(flags);
+            t.telemetry.state.fault_code = FaultCode::from_u8(code).expect("a fault code");
         });
     }
 
@@ -274,11 +275,11 @@ impl Rig {
             let [_, _, _, inst, payload @ ..] = b else {
                 return None;
             };
-            let inst = Inst(*inst);
+            let inst = Inst::from_byte(*inst);
             let at = |k: usize| Some(u16::from_le_bytes([*payload.get(k)?, *payload.get(k + 1)?]));
             match inst.opcode()? {
                 Opcode::Read => Some(Sent::Read(at(0)?, at(2)?)),
-                Opcode::Write if inst.0 & Inst::FLAG_HOLD != 0 => Some(Sent::Hold(at(0)?)),
+                Opcode::Write if inst.hold() => Some(Sent::Hold(at(0)?)),
                 Opcode::Write => Some(Sent::Write(at(0)?)),
                 Opcode::Commit => Some(Sent::Commit),
                 _ => None,
@@ -327,7 +328,7 @@ impl Rig {
             && self.deadman_ticks > 0
             && self.silent_ms * ticks_per_ms >= self.deadman_ticks as f64
         {
-            self.latch(BIT_DEADMAN, CODE_DEADMAN);
+            self.latch(FaultFlags::DEADMAN.bits(), FaultCode::Deadman as u8);
         }
     }
 }
