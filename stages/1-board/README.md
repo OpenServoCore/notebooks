@@ -354,6 +354,23 @@ free-running ADC bursts folded onto the PWM period at each rail.
 
 Run: `uv run python stages/1-board/sample-timing/capture.py`, then the notebook.
 
+## [settle-gain](settle-gain/settle-gain.ipynb)
+
+Targets: the settle gain per 8-tick band of drive width, graded from the
+current window floor, and the shortest brake after which the trough sample
+reads the current's zero.
+
+Needs: board, a 2S pack on its supply input with its plug pushed fully home
+(or the DPS), bare and series loads, host.
+
+How: duty ladders from 3 to 25 % and the 100 % rung, both directions, five
+per load, each rung read against its own direction's 216 to 264-tick rungs,
+and a duty grid from 10 to 90 % with the trough sample in the row. After the
+ladders the script checks the rail on the 100 % rungs against the rest.
+
+Run: `capture.py N bare --battery`, then `capture.py N series --battery`
+into the next capture number, then the notebook.
+
 ## [ntc-curve](ntc-curve/ntc-curve.ipynb)
 
 Targets: the board NTC against the thermocouple, and the count to
